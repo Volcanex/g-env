@@ -213,6 +213,11 @@ check-further-callbacks = true
 run = 'layout floating'
 
 
+# ── G Studio lives on workspace 1 ───────────────────────────────────────────
+[[on-window-detected]]
+if.app-id = 'com.volcanex.g-studio'
+run = 'move-node-to-workspace 1'
+
 # ── The terminal is the one thing that belongs on the second screen ──────────
 # ae-switch creates each workspace's Ghostty tab *on* the twin (that's what
 # homes the terminal on the iPad), so Ghostty must not be caught by the rule
