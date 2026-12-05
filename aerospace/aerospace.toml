@@ -213,9 +213,9 @@ check-further-callbacks = true
 run = 'layout floating'
 
 
-# ── G Studio lives on workspace 1 ───────────────────────────────────────────
+# ── G-Command lives on workspace 1 ─────────────────────────────────────────
 [[on-window-detected]]
-if.app-id = 'com.volcanex.g-studio'
+if.app-id = 'com.volcanex.g-command'
 run = 'move-node-to-workspace 1'
 
 # ── The terminal is the one thing that belongs on the second screen ──────────
