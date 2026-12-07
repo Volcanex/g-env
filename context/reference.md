@@ -142,7 +142,7 @@ When Claude quota is tight or a second opinion helps, hand bounded jobs to Codex
 through the codex plugin (`/codex:rescue --effort medium`, `/codex:review`) or
 `g-codex-delegate`. Codex does well on one-repo jobs with a single acceptance
 check; it did badly steering a multi-day migration. Name the URL or build the
-result is judged on, the done test, and "stop and report on regression".
+result is judged on, the done test, and "fix regressions you cause before reporting".
 Give a Sol builder files no other job edits; a worktree only for big or risky work, removed when done.
 
 ## Skills and verification

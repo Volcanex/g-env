@@ -14,10 +14,11 @@ match with target=. Additive writes need no permission. Mention material capture
 supersede and edit_major need the operator's assent, then assent=True. mark_broken
 is unfenced. Never raw write_note/edit_note. Keep actor provenance honest.
 
-Commit to main and push without asking (gp-core conventions "Git: main by default"); gsync also
-pushes left-behind main commits every 30 min. Never force-push or rewrite pushed
-history. Internal services: speed over safety. Merge, restart, deploy after review,
-check health, roll back if it fails. Client sites need the operator.
+Commit to main and push after every working change, without asking; resolve rebase
+conflicts yourself and fix breakage forward (gp-core "Git: main by default"). gsync
+pushes left-behind commits every 30 min. Never force-push or rewrite pushed history.
+Internal services: speed over safety, no check-ins. Deploy, check health, fix forward.
+Hard stops: client sites, deleting production data, secrets.
 
 ## Research and verification
 
