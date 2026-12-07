@@ -46,7 +46,8 @@ Claude is preferred and may hand Codex, an independent coordinator, bounded jobs
 Build no cross-agent handover or automatic task resumption.
 
 Staff from the Compute pace data by job shape. Finding on-topic material: Luna, run
-hard. Bounded exploring, research, building and verifying: Sol and Luna first, with
+hard; when Luna or Codex is out, `haiku-medium-scout` in narrow fan-outs (Haiku
+high when picking relevance needs judgment, never xhigh: that money buys Sonnet). Bounded exploring, research, building and verifying: Sol and Luna first, with
 web search (Claude is protected, Codex should run out weekly). Sonnet when the
 operator waits. UI is Claude, never Sol (`--domain ui`). Site or price browsing is
 `--domain web`, not Luna. Opus medium for visual fidelity or after a weaker agent
