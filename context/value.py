@@ -156,6 +156,8 @@ def _excluded(point, role, stakes, allow_claude, claude_only, current, rule, dom
     """Why a point cannot run this job, or None when it can."""
     if point['id'].split('-')[0] not in rule['families']:
         return f'Not used for {domain} work' if domain else f'Not a {role} model'
+    if rule.get('points') and point['id'] not in rule['points'] and point['id'].split('-')[0] in rule.get('capped', ()):
+        return f"Not an allowed {role} effort"
     if point['q'] < rule['floor']:
         return f"Under the {domain or role} quality floor of {rule['floor']:g}"
     if claude_only and point['provider'] != 'claude':

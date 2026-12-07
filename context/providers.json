@@ -38,7 +38,8 @@
       "codex:gpt-6.1-sol"
     ],
     "boost": [
-      "codex:gpt-6-luna"
+      "codex:gpt-6-luna",
+      "claude:haiku"
     ]
   },
   "effort": {
@@ -202,11 +203,19 @@
     },
     "boost": {
       "families": [
-        "luna"
+        "luna",
+        "haiku"
       ],
       "floor": 0,
       "weight": 0.15,
-      "internal": true
+      "internal": true,
+      "points": [
+        "haiku-medium",
+        "haiku-high"
+      ],
+      "capped": [
+        "haiku"
+      ]
     }
   },
   "value_domains": {
