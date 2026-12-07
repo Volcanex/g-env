@@ -23,7 +23,13 @@ Hard stops: client sites, deleting production data, secrets.
 ## Research and verification
 
 Before library/API/framework work, check installed versions and current official
-docs. Before a substantial subsystem, look for maintained solutions. After a failed
+docs. Before a substantial subsystem, look for maintained solutions. Agents
+measurably reinvent (half of agent task chains duplicate logic by turn 5) and trust
+memory over search: before writing a helper of more than ~30 lines, search the repo
+and then the ecosystem for one that exists, and say what you found; before adding a
+dependency, confirm the exact name and current version from its registry or docs,
+never from memory (~4% of LLM-named packages do not exist; package-gate blocks them).
+Treat API signatures you remember as stale until checked against the installed version. After a failed
 hypothesis, get evidence before the next fix. Never send private data to external
 search. g-design is mandatory for g UI, systematic-debugging precedes bug fixes,
 webapp-testing checks browser paths, and a missing skill is a wiring problem to
