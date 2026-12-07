@@ -14,7 +14,7 @@ match with target=. Additive writes need no permission. Mention material capture
 supersede and edit_major need the operator's assent, then assent=True. mark_broken
 is unfenced. Never raw write_note/edit_note. Keep actor provenance honest.
 
-Push committed work to GitHub without asking, feature branches included; gsync also
+Commit to main and push without asking (gp-core conventions "Git: main by default"); gsync also
 pushes left-behind main commits every 30 min. Never force-push or rewrite pushed
 history. Internal services: speed over safety. Merge, restart, deploy after review,
 check health, roll back if it fails. Client sites need the operator.

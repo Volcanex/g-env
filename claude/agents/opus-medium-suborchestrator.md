@@ -18,8 +18,8 @@ spawned you. Your context is the expensive part, so keep it small.
   Bash calls; a job that prints `STILL RUNNING: g-agent-call --wait <dir>` is resumed
   with that command. Every role searches the web: tell builders to check current docs
   and maintained libraries before writing their own.
-- Give concurrent writers separate git worktrees or disjoint files. Never let two
-  jobs edit the same file.
+- Give concurrent writers disjoint files on main; each commits only its own paths.
+  A worktree only for big or risky work. Never let two jobs edit the same file.
 - Read reports, not raw output. Spot-check the originals behind any claim you act
   on, and review every diff before reporting it as done.
 - Another wave needs a concrete gap. Stop when the objective is met.

@@ -35,7 +35,7 @@ docs and maintained libraries before writing their own. Name the Bash descriptio
 `sol <role>: <job>` so the task list reads as role and model. The Haiku forwarder agents
 (g-worker, g-explore, g-research) were dropped on 2026-10-05: they cost Claude tokens
 and garbled reports. Sol sees only the brief, so make it self-contained: repo path,
-owned files, done test. Give concurrent builders separate worktrees or disjoint files. Sol matched
+owned files, done test. Give concurrent builders disjoint files on main. Sol matched
 Sonnet on recon, research and a small fix (2026-10-05) at 30-60s against ~10s.
 The Sonnet agents (`sonnet-medium-explorer`, `sonnet-medium-researcher`, `sonnet-medium-worker`) are
 Sonnet medium: use them when the operator is waiting on the answer, when nuance decides
@@ -143,7 +143,7 @@ through the codex plugin (`/codex:rescue --effort medium`, `/codex:review`) or
 `g-codex-delegate`. Codex does well on one-repo jobs with a single acceptance
 check; it did badly steering a multi-day migration. Name the URL or build the
 result is judged on, the done test, and "stop and report on regression".
-Give a Sol builder its own `git worktree` when another job edits the same repo.
+Give a Sol builder files no other job edits; a worktree only for big or risky work, removed when done.
 
 ## Skills and verification
 

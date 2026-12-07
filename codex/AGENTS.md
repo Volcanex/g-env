@@ -19,7 +19,7 @@ Use Codex's exposed tools and models; Claude agent names are not registrations.
 Delegate narrow independent reconnaissance/research to Luna when available, with
 bounded inputs, evidence requirements and fork_turns="none" where supported.
 Keep architecture, ambiguity, visual judgment and final quality with a stronger
-model. Routine work needs no team. Use isolated worktrees for concurrent writers.
+model. Routine work needs no team. Concurrent writers own disjoint files on main; a worktree only for big or risky work.
 The shared context owns execution, research, safety, memory and verification
 rules. Shared skills live at `~/.agents/skills`; load only relevant ones.
 

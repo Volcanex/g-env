@@ -28,7 +28,7 @@ codex exec -C /path/to/repo -m gpt-6-luna --sandbox read-only \
   --output-last-message /path/to/result.txt - < /path/to/brief.txt
 ```
 
-For authorized implementation use a separate worktree and `--sandbox workspace-write`.
+For authorized implementation name the files Codex owns on main and use `--sandbox workspace-write`; a separate worktree only for big or risky work.
 Use the host's normal approval and hook settings. Do not bypass sandboxing, hook
 trust or approvals to make a bridge test pass. Keep brief/result files outside
 the repo and private. Capture the exit status; bound runtime and stop or escalate
