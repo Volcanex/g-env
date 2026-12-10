@@ -93,7 +93,7 @@ export async function tick($: $, home: string) {
     } catch {}
     // The orchestrator hears what Luna fed a worker once that worker is done, so it can weigh the result.
     if (isOver && agent.ended === undefined && delivered.length && claimOnce(digested, agent.id)) {
-      const text = `Luna boost digest: ${agent.type} (${agent.description}) ended ${status} after ${delivered.length} pointer(s): ${delivered.join(' ')}`
+      const text = `Scout digest: ${agent.type} (${agent.description}) ended ${status} after ${delivered.length} pointer(s): ${delivered.join(' ')}`
       void $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } }).catch(() => {})
     }
     next[agent.id] = { ...agent, status, ended, luna, scout }

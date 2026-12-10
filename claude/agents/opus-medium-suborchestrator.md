@@ -1,6 +1,6 @@
 ---
 name: opus-medium-suborchestrator
-description: Opus 5.5 at medium effort, runs a swarm of Sol and Luna jobs for one scoped objective (a sweep, an audit, a batch of independent builds) and integrates their reports. The routing and integration are where quality counts, so it is Opus; the work itself stays on Codex, so it runs freely while Claude is cold. Use opus-high-orchestrator (Opus high) only when the job needs Claude workers.
+description: Opus 5.5 at medium effort, runs a swarm of Sol and Luna jobs for one scoped objective (a sweep, an audit, a batch of independent builds) and integrates their reports. The routing and integration are where quality counts, so it is Opus; the work itself stays on Codex, so it runs freely while Claude is cold. While Codex is out its g-agent-call jobs land on Claude rungs, so it spends Claude like any orchestrator. Use opus-high-orchestrator (Opus high) only when the job needs Claude workers.
 model: opus
 effort: medium
 ---

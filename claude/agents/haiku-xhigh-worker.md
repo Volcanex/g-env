@@ -1,6 +1,6 @@
 ---
 name: haiku-xhigh-worker
-description: Haiku 5.5 worker at xhigh effort, the cheap Claude tier (AA 41 at $.12 a task, level with Sonnet medium at a quarter of the cost, but ~1min to first token). Use for bounded explore, research, gather and small verify jobs that must stay on Claude (MCP connectors, private data), and for quick lookups where Sonnet would be overkill. Not for builds that need judgment, reviews or UI taste: those go to Sol, Sonnet or Opus. Gated while Claude is cold.
+description: Haiku 5.5 worker at xhigh effort, the cheap Claude tier (AA 35 at $.25 a task, level with Opus low at a quarter of the cost, but ~1min to first token). Use for bounded explore, research, gather and small verify jobs that must stay on Claude (MCP connectors, private data), and for quick lookups where Sonnet would be overkill. Not for builds that need judgment, reviews or UI taste: those go to the normal pick (Sol while Codex is up), Sonnet or Opus. Gated while Claude is cold and Codex is up.
 model: haiku
 effort: xhigh
 ---

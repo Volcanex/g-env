@@ -23,6 +23,13 @@ When pushing back on a design, explain how it could break in six months.
 
 ## Model routing and small waves
 
+When Codex is out (Compute pace shows `codex OUT`, or the login refuses a model), every
+"Sol" and "Luna" below means the normal pick on Claude: `g-agent-call` still works and
+ranks Claude rungs (Haiku for gather, Opus medium to xhigh for the rest by price), the
+cold gate lifts because there is nowhere to move work, and the subagent scout runs on
+Haiku. A model the login refuses is blocked automatically until the provider resets
+(`~/.cache/genv/model-blocks.json`); its next reset gives it one fresh try.
+
 Use the cheapest available model that can do the bounded job reliably, and spend
 Codex before Claude: Claude is for orchestration, integration and nuance. Most of
 the week to 2026-10-05 went on Opus implementers running 100-160 turns at 200-366K

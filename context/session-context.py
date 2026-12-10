@@ -300,9 +300,12 @@ def pace_section(home, now=None):
             if domain and cells['normal'] == model['grid'].get(domain['as_role'], {}).get('normal'):
                 continue
             picks.setdefault(cells['normal'], []).append(role)
-        lines[:0] = ['price: ' + ', '.join(f"{name} {p['lambda']:.1f} ({p['temp'].title()}"
+        refused = [spec.partition(':')[2] for p in prices.values() if not p.get('out') for spec in p.get('blocked', {})]
+        lines[:0] = ['price: ' + ', '.join(f"{name} OUT ({p['out']})" if p.get('out') else
+                                          f"{name} {p['lambda']:.1f} ({p['temp'].title()}"
                                           + (f", r {p['r']:.1f}" if name == 'claude' else '') + ')'
-                                          for name, p in prices.items()),
+                                          for name, p in prices.items())
+                     + (f"; login refuses {', '.join(refused)}" if refused else ''),
                      'normal picks: ' + ', '.join(f"{'/'.join(roles)} {point}" for point, roles in picks.items()),
                      'Orchestrators: set --stakes per job (routine to critical), --role design for UI or taste '
                      'work; past critical, ask the operator for Burn+Fast on the compute page.']

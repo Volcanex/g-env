@@ -13,6 +13,7 @@ RESERVE = {'claude': 15, 'codex': 0}
 # lifts effort, it never pulls taste work off Claude.
 RATIOS = {'EBURN': 0.3, 'BURN': 0.3, 'HOT': 0.5, 'WARM': 0.75, 'COOL': 1.0, 'COLD': 1.5, 'FREEZING': 2.5}
 STAKES = {'routine': 0.8, 'normal': 1.0, 'important': 1.4, 'critical': 2.0}
+BLOCKS = 'model-blocks.json'
 FAMILIES = {'opus-5.5': 'opus', 'sonnet-5.5': 'sonnet', 'haiku-5.5': 'haiku', 'fable-5.1': 'fable', 'fable-5.2': 'fable', 'gpt-6.1-sol': 'sol',
             'gpt-6-luna': 'luna', 'gpt-6-astra': 'astra'}
 
@@ -50,7 +51,54 @@ def points(models_path=None):
     return result
 
 
-def prices(home=None, now=None, pace_path=None, mode_path=None, overrides=None):
+def _when(text):
+    try:
+        return dt.datetime.fromisoformat(text).astimezone(temperature.LONDON).strftime('%a %d %b %H:%M')
+    except (TypeError, ValueError):
+        return 'unknown'
+
+
+def blocks(home=None, now=None, path=None):
+    """Models the login refused ({spec: {'reason', 'until'}}), written by g-agent-run beside compute-pace.json;
+    lapsed ones are dropped."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    try:
+        data = json.loads(Path(path or temperature.cache(home) / BLOCKS).read_text())
+    except (OSError, ValueError):
+        return {}
+    live = {}
+    for spec, row in (data or {}).items():
+        try:
+            if dt.datetime.fromisoformat(row['until']) > now:
+                live[spec] = row
+        except (KeyError, TypeError, ValueError):
+            pass
+    return live
+
+
+def block(spec, reason, until, home=None, path=None):
+    target = Path(path or temperature.cache(home) / BLOCKS)
+    try:
+        data = json.loads(target.read_text())
+    except (OSError, ValueError):
+        data = {}
+    data[spec] = {'reason': reason[:200], 'until': until.isoformat()}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data, indent=1) + '\n')
+    tmp.replace(target)
+
+
+def out(rows, floor):
+    """Why a provider cannot run anything now (a window under the quota floor), or None."""
+    for row in rows:
+        left = row.get('remaining_pct')
+        if left is not None and left < floor:
+            return f"{row['id']} has {left:g}% left until {_when(row.get('effective_resets_at') or row.get('resets_at'))}"
+    return None
+
+
+def prices(home=None, now=None, pace_path=None, mode_path=None, overrides=None, providers_path=None):
     """Quota price per provider. `overrides` previews {provider: {'temp', 'speed'}} over the live
     mode file without saving: a key given wins, None or NORMAL clears it back to measured or normal."""
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -60,8 +108,12 @@ def prices(home=None, now=None, pace_path=None, mode_path=None, overrides=None):
     try:
         data = json.loads(pace_path.read_text())
         quotas = data['quotas']
+        if (now - dt.datetime.fromisoformat(data['computed_at'])).total_seconds() > 7 * 86400:
+            quotas = []
     except (OSError, ValueError, KeyError, TypeError):
         quotas = []
+    quota_floor = _config(providers_path).get('quota_floor_pct', 3)
+    refused = blocks(home, now, pace_path.parent / BLOCKS)
     live = temperature.overrides(home, now, mode_path)
     for provider, preview in (overrides or {}).items():
         if provider not in BASE or not isinstance(preview, dict):
@@ -72,8 +124,10 @@ def prices(home=None, now=None, pace_path=None, mode_path=None, overrides=None):
     for provider, base in BASE.items():
         reserve = RESERVE[provider]
         measured = temperature.measured(provider, home, now, path=pace_path)
-        windows = (f'{provider} 7d', f'{provider} 5h')
-        provider_rows = [q for q in quotas if q.get('provider') == provider and q.get('id') in windows]
+        # 5h and 7d price the provider; a plan without them (Codex's free plan has only 30d) prices by what it has.
+        every = [q for q in quotas if q.get('provider') == provider]
+        provider_rows = [q for q in every if q.get('id') in (f'{provider} 7d', f'{provider} 5h')] or every
+        windows = {q.get('id') for q in provider_rows}
         ratio = measured[1] if measured else None
         if measured and measured[2] not in windows:
             try:
@@ -111,7 +165,8 @@ def prices(home=None, now=None, pace_path=None, mode_path=None, overrides=None):
             price *= 0.6
             mu = 0.0
         result[provider] = {'r': r, 'lambda': price, 'mu': mu, 'reserve': reserve, 'temp': temp, 'source': source,
-                            'speed': override.get('speed') or 'NORMAL'}
+                            'speed': override.get('speed') or 'NORMAL', 'out': out(every, quota_floor),
+                            'blocked': {k: v for k, v in refused.items() if k.startswith(provider + ':')}}
     return result
 
 
@@ -132,7 +187,8 @@ def values_taste(role, domain=None, providers_path=None):
 
 def _inputs(models_path=None, providers_path=None, overrides=None, **paths):
     config = _config(providers_path)
-    return points(models_path), prices(overrides=overrides, **paths), config['value'], config.get('value_domains', {})
+    return (points(models_path), prices(overrides=overrides, providers_path=providers_path, **paths), config['value'],
+            config.get('value_domains', {}))
 
 
 def _apply_domain(role, stakes, claude_only, roles, domains, domain):
@@ -152,7 +208,7 @@ def _price(point, current):
     return p['lambda'] * point['c'] + p['mu'] * math.log10(max(point['ttft_s'], 1))
 
 
-def _excluded(point, role, stakes, allow_claude, claude_only, current, rule, domain=None):
+def _excluded(point, role, stakes, allow_claude, claude_only, current, rule, domain=None, gate=True):
     """Why a point cannot run this job, or None when it can."""
     if point['id'].split('-')[0] not in rule['families']:
         return f'Not used for {domain} work' if domain else f'Not a {role} model'
@@ -162,18 +218,30 @@ def _excluded(point, role, stakes, allow_claude, claude_only, current, rule, dom
         return f"Under the {domain or role} quality floor of {rule['floor']:g}"
     if claude_only and point['provider'] != 'claude':
         return 'This job runs on Claude only'
+    mine = current[point['provider']]
+    if mine.get('out'):
+        return f"{point['provider'].title()} is out: {mine['out']}"
+    if point['spec'] in mine.get('blocked', {}):
+        return f"The login refuses {point['spec']}: {mine['blocked'][point['spec']]['reason']}"
     if (point['provider'] == 'claude' and not (claude_only or allow_claude or stakes == 'critical' or rule.get('taste'))
-            and current['claude']['temp'] in temperature.GATED):
+            and gate and current['claude']['temp'] in temperature.GATED):
         return f"Claude is {current['claude']['temp'].title()}, so it needs critical stakes or a Claude-only job"
-    if (point['provider'] == 'claude' and current['codex']['temp'] == 'EBURN'
+    if (point['provider'] == 'claude' and gate and current['codex']['temp'] == 'EBURN'
             and not (claude_only or allow_claude or stakes == 'critical' or rule.get('taste'))):
         return 'Codex is in EBURN, so work without taste runs on Codex and Claude keeps its headroom'
     return None
 
 
+def _gated(all_points, role, stakes, claude_only, current, rule, domain=None):
+    """The cold gate moves work off Claude, so it holds only when another provider can take this job."""
+    return any(i['provider'] != 'claude' and not _excluded(i, role, stakes, False, claude_only, current, rule, domain, False)
+               for i in all_points)
+
+
 def _rank(role, stakes, allow_claude, claude_only, all_points, current, roles):
     rule = roles[role]
-    eligible = [i for i in all_points if not _excluded(i, role, stakes, allow_claude, claude_only, current, rule)]
+    gate = _gated(all_points, role, stakes, claude_only, current, rule)
+    eligible = [i for i in all_points if not _excluded(i, role, stakes, allow_claude, claude_only, current, rule, gate=gate)]
     if not eligible:
         return []
     weight = rule.get('weight', 1.0)
@@ -221,11 +289,12 @@ def explain(role, stakes='normal', domain=None, allow_claude=False, claude_only=
     ranked = _rank(role, acting, allow_claude, only, all_points, current, narrowed)
     scored = {i['id']: i for i in ranked}
     weight = rule.get('weight', 1.0)
-    open_ = [i for i in all_points if not _excluded(i, role, acting, allow_claude, only, current, rule, domain)]
+    gate = _gated(all_points, role, acting, only, current, rule, domain)
+    open_ = [i for i in all_points if not _excluded(i, role, acting, allow_claude, only, current, rule, domain, gate)]
     normal = max(open_, key=lambda i: weight * _q(i, rule) - _price(i, current))['id'] if open_ else None
     result = []
     for i in all_points:
-        reason = _excluded(i, role, acting, allow_claude, only, current, rule, domain)
+        reason = _excluded(i, role, acting, allow_claude, only, current, rule, domain, gate)
         if reason is None and i['id'] not in scored:
             reason = f'More than two quality rungs above the normal pick, {normal}'
         result.append({'id': i['id'], 'provider': i['provider'], 'eligible': reason is None, 'reason': reason,
@@ -250,6 +319,11 @@ def _ruled_out(point, role, rule, claude_only):
     """Family, floor and Claude-only are the job's own terms; no temperature or stakes changes them."""
     return (point['id'].split('-')[0] not in rule['families'] or point['q'] < rule['floor']
             or (claude_only and point['provider'] != 'claude'))
+
+
+def available(home=None, now=None, pace_path=None):
+    """{provider: None or why it is out}, for agents and the session context."""
+    return {k: v['out'] for k, v in prices(home=home, now=now, pace_path=pace_path).items()}
 
 
 def _rivals(pick_id, ranked, explained):

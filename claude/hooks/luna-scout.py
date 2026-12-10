@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start Luna with a substantial subagent; inject rare pointers at failures."""
+"""Start a web scout (Luna, or Haiku while Codex is out) beside a substantial subagent; inject rare pointers at failures."""
 import fcntl
 import hashlib
 import json
@@ -153,7 +153,7 @@ def pointer(row):
     def clean(text, limit):
         return ' '.join(text.split()).replace('\u2014', '-').replace('\u00b7', '-')[:limit] if isinstance(text, str) else ''
     # A bare link was opened 5 times in 96 (2026-10-20), so the finding itself is delivered.
-    parts = [f"Luna boost, web research worth {row.get('score')}/5: {clean(what, 80) or 'reference'}."]
+    parts = [f"Scout, web research worth {row.get('score')}/5: {clean(what, 80) or 'reference'}."]
     content, why = clean(row.get('content'), 600), clean(row.get('why'), 200)
     if content:
         parts.append(content)

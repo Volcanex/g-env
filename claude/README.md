@@ -17,5 +17,5 @@ framework default leaves it out: the path differs per host, settings.json is lin
 and Claude Code reads env values literally. The Agents band above the prompt lists
 every running subagent and Sol job with its grade from `context/grades.py`, its context
 (blue to 100k, then 50k colour bands up to the 250k auto-compact, as in `bin/claude-statusline`) and
-its Luna scout as a child row (sources found, pointers given), and posts a Luna boost digest to the main session when a boosted
+its scout (Luna, or Haiku while Codex is out) as a child row (sources found, pointers given), and posts a scout digest to the main session when a boosted
 worker ends. Check it with `claude plugin validate` and `claude plugin test` on the folder.

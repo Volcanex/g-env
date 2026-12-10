@@ -51,16 +51,20 @@ Code, commits, internal notes and agent reports are exempt.
 Claude is preferred and may hand Codex, an independent coordinator, bounded jobs.
 Build no cross-agent handover or automatic task resumption.
 
-Staff from the Compute pace data by job shape. Finding on-topic material: Luna, run
-hard; when Luna or Codex is out, `haiku-medium-scout` in narrow fan-outs (Haiku
-high when picking relevance needs judgment, never xhigh: that money buys Sonnet). Bounded exploring, research, building and verifying: Sol and Luna first, with
-web search (Claude is protected, Codex should run out weekly). Sonnet when the
-operator waits. UI is Claude, never Sol (`--domain ui`). Site or price browsing is
-`--domain web`, not Luna. Opus medium for visual fidelity or after a weaker agent
-fell short. Integrating, deciding, talking with the operator: Opus or better. Trade
-at most ~5% quality for savings, and if a task needs all-Opus, use it. When a
-provider is Hot or Burn, go wider on it (parallel workers, best-of-two, verifiers):
-wasted Codex is worst. Repeated corrections or frustration mean the models are not
+Staff from the Compute pace block by job shape. Its normal picks already rank out a
+provider under its quota floor and any model the login refuses (shown as OUT), so follow
+them rather than a fixed model. Bounded exploring, research, building and verifying run
+as background `g-agent-call --role R --stakes S` jobs on the normal pick: Sol while Codex
+is up, a Claude rung while it is out. Finding on-topic material: Luna run hard while Codex
+is up, else `haiku-medium-scout` in narrow fan-outs (Haiku high when relevance needs
+judgment, never xhigh: that money buys Sonnet). Sonnet when the operator waits. UI is
+Claude, never Sol (`--domain ui`). Site or price browsing is `--domain web`, not Luna.
+Opus medium for visual fidelity or after a weaker agent fell short. Integrating,
+deciding, talking with the operator: Opus or better. Fan out only for broad, parallel
+work; a job that needs one shared context stays with one agent. Trade at most ~5%
+quality for savings, and if a task needs all-Opus, use it. When a provider is Hot or
+Burn, go wider on it (parallel workers, best-of-two, verifiers): wasted Codex is worst.
+Repeated corrections or frustration mean the models are not
 smart enough: escalate to a stronger model. State the staffing plan first. Routine
 edits need no team. Give workers owned files and an evidence contract, parents
 integrate. Mark stale quota data. API costs are not subscription usage. When the

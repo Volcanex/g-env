@@ -184,6 +184,21 @@ def log(path, record):
         pass
 
 
+MODEL_REFUSED = re.compile(r"[^\n\"]*(?:model_not_found|model is not supported|not supported when using|"
+                           r"does not have access to (?:the )?model|model .{0,40} does not exist)[^\n\"]*", re.I)
+
+
+def next_reset(vendor, pace_path):
+    """The latest reset among the vendor's windows: a plan change shows up there first."""
+    try:
+        pace = json.loads(Path(pace_path).read_text())
+        times = [dt.datetime.fromisoformat(q.get('effective_resets_at') or q['resets_at'])
+                 for q in pace['quotas'] if q.get('provider') == vendor and (q.get('effective_resets_at') or q.get('resets_at'))]
+        return max(times) if times else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def quota_low(vendor, config, pace_path):
     """Return a reason string when the vendor's quota is below the floor, else ''."""
     try:
@@ -191,10 +206,10 @@ def quota_low(vendor, config, pace_path):
         age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(pace['computed_at'])).total_seconds()
         if age > 7 * 86400:
             return ''
-        ids = set(config.get('quota_ids', {}).get(vendor, []))
+        # Every window of the vendor counts, whatever the plan calls it (Codex's free plan reports a 30d one).
         floor = config.get('quota_floor_pct', 3)
         for q in pace['quotas']:
-            if q['id'] in ids and q['remaining_pct'] < floor:
+            if (q.get('provider') or q.get('id', '').split(' ')[0]) == vendor and q.get('remaining_pct') is not None and q['remaining_pct'] < floor:
                 return f"{q['id']} has {q['remaining_pct']:g}% left (floor {floor}%)"
     except (OSError, ValueError, KeyError, TypeError):
         pass
@@ -253,7 +268,8 @@ def attempt(spec, args, config, prompt, workdir, pace_path=None, facts=None, poi
         # Each level the temperature adds makes the job slower; the role's timeout was set for its base effort.
         if base in temperature.LEVELS and effort in temperature.LEVELS:
             timeout = round(timeout * 1.5 ** max(0, temperature.LEVELS.index(effort) - temperature.LEVELS.index(base)))
-    if vendor == 'claude' and not (args.allow_claude or args.claude_only or args.stakes == 'critical'
+    # A value-ranked point already passed the cold gate, which lifts when no other provider can take the job.
+    if vendor == 'claude' and not (point or {}).get('id') and not (args.allow_claude or args.claude_only or args.stakes == 'critical'
                                     or value.values_taste(args.role, getattr(args, 'domain', None))):
         t = temperature.provider('claude', path=pace_path, mode_path=os.environ.get('G_AGENT_MODE'))
         if t and t[0] in temperature.GATED:
@@ -287,6 +303,12 @@ def attempt(spec, args, config, prompt, workdir, pace_path=None, facts=None, poi
     if (walled or uid_map) and proc.returncode:
         return None, {}, 'sandbox', sandbox_hint
     if proc.returncode:
+        refused = MODEL_REFUSED.search(combined)
+        if refused:
+            # The login cannot run this model at all: rank it out until the provider's next reset.
+            until = next_reset(vendor, pace_path) or dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=7)
+            value.block(spec, ' '.join(refused.group().split())[:200], until, path=Path(pace_path).parent / value.BLOCKS)
+            return None, {}, 'model-refused', refused.group()[:300]
         kind = 'auth-or-quota' if AUTH_QUOTA.search(combined) else 'exit'
         return None, {}, kind, f'exit {proc.returncode}: ' + ' '.join(combined.split())[-300:]
     try:

@@ -42,6 +42,31 @@ def deny(reason):
                                              'permissionDecisionReason': reason}}))
 
 
+def load(name):
+    path = os.path.join(os.path.dirname(os.path.realpath(os.path.expanduser('~/.agents/session-context.py'))), name + '.py')
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def codex_out():
+    """Why Codex cannot take work now, or None. Unknown counts as available, the old behaviour."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.realpath(os.path.expanduser('~/.agents/session-context.py'))))
+        value = load('value')
+        current = value.prices()
+        if current['codex'].get('out'):
+            return current['codex']['out']
+        blocked = current['codex'].get('blocked', {})
+        if 'codex:gpt-6.1-sol' in blocked:
+            return 'the login refuses Sol until ' + blocked['codex:gpt-6.1-sol']['until'][:10]
+    except Exception:
+        pass
+    return None
+
+
 def main():
     try:
         event = json.load(sys.stdin)
@@ -58,17 +83,22 @@ def main():
     lines = [l.strip().lower() for l in (tool.get('prompt') or '').splitlines()]
     if any(l.startswith(('operator approved:', 'gabriel approved:')) for l in lines):
         return
+    out = codex_out()
+    background = (f"Codex is out ({out}), so bounded background work runs on Claude: opus-low-worker, or "
+                  f"`g-agent-call --role build|explore|research --block --label '<job>' --workdir <repo>` with the "
+                  f"brief on stdin (it picks the Claude rung from the live price)" if out else
+                  f"Bounded non-UI work: run Sol as a background Bash call, `g-agent-call --role build|explore|research "
+                  f"--block --label '<job>' --workdir <repo>` with the brief on stdin")
     if (kind.startswith('sonnet-') or tool.get('model') == 'sonnet') and not any(l.startswith('operator waiting:') for l in lines):
         log_result('correct.staffing.job-shape', 'caught', f"{kind} ({tool.get('description') or ''}) without an Operator waiting line")
         return deny(f"{kind} is a Sonnet subagent, which is only for work the operator is waiting on, and Sonnet "
-                    f"medium is no cheaper than Opus low. Bounded non-UI work: run Sol as a background Bash call, "
-                    f"`g-agent-call --role build|explore|research --block --label '<job>' --workdir <repo>` with "
-                    f"the brief on stdin. UI parts: opus-low-worker. If the operator really is waiting on this "
-                    f"result, add a line 'Operator waiting: <what they wait on>' to the prompt and retry.")
-    path = os.path.join(os.path.dirname(os.path.realpath(os.path.expanduser('~/.agents/session-context.py'))), 'temperature.py')
-    spec = importlib.util.spec_from_file_location('temperature', path)
-    temp = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(temp)
+                    f"medium is no cheaper than Opus low. {background}. UI parts: opus-low-worker. If the operator "
+                    f"really is waiting on this result, add a line 'Operator waiting: <what they wait on>' to the "
+                    f"prompt and retry.")
+    # The cold gate moves work to Codex; with Codex out there is nowhere to move it, so it would only stop work.
+    if out:
+        return
+    temp = load('temperature')
     t = temp.claude()
     if not t or t[0] not in temp.GATED:
         return

@@ -102,7 +102,7 @@ def label(brief):
     # A teammate's brief opens with its message wrapper; the summary names the job.
     match = re.match(r'\s*<teammate-message\b[^>]*?\bsummary="([^"]*)"', brief)
     text = match.group(1) if match else re.sub(r'^\s*<teammate-message\b[^>]*>', '', brief)
-    return 'Luna boost: ' + ' '.join(text.split())[:60]
+    return 'Scout: ' + ' '.join(text.split())[:60]
 
 
 def log(stream, **row):

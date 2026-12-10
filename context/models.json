@@ -313,6 +313,16 @@
    "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
   },
   {
+   "model": "opus-5.5",
+   "effort": "high",
+   "score": 52,
+   "cost_usd": 3.49,
+   "ttft_s": 25,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/claude-opus-5-5",
+   "note": "cost estimated: output tokens per task x the max rung price per output token (AA prints only the max cost); checked 2026-12-10"
+  },
+  {
    "model": "fable-5.2",
    "effort": "medium",
    "score": 56,
@@ -320,6 +330,16 @@
    "ttft_s": 9,
    "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
+  },
+  {
+   "model": "sonnet-5.5",
+   "effort": "xhigh",
+   "score": 50,
+   "cost_usd": 4.29,
+   "ttft_s": 25,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+   "note": "cost estimated: output tokens per task x the max rung price per output token (AA prints only the max cost); checked 2026-12-10"
   },
   {
    "model": "opus-5.5",

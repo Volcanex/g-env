@@ -131,9 +131,36 @@ class ValueTests(unittest.TestCase):
                 self.assertEqual([p['r'] for p in current.values()], [1, 1])
                 self.assertEqual([p['source'] for p in current.values()], ['default', 'default'])
 
-    def test_unsupported_windows_do_not_set_a_price(self):
-        self.write(quota('codex', '30d', remaining=0))
-        self.assertEqual(value.prices(**self.paths)['codex']['r'], 1)
+    def test_other_windows_price_only_without_5h_or_7d(self):
+        self.write(quota('codex', '30d', burn=2))
+        self.assertEqual(value.prices(**self.paths)['codex']['source'], 'codex 30d')
+        self.write(quota('codex', burn=1), quota('codex', '30d', burn=1000))
+        self.assertEqual(value.prices(**self.paths)['codex']['source'], 'codex 7d')
+
+    def test_any_window_under_the_floor_puts_the_provider_out(self):
+        self.write(quota('codex', '30d', remaining=0), quota('claude', remaining=60))
+        current = value.prices(**self.paths)
+        self.assertIn('codex 30d has 0% left', current['codex']['out'])
+        self.assertIsNone(current['claude']['out'])
+        ranked = value.rank('build', **self.paths)
+        self.assertTrue(ranked and all(i['provider'] == 'claude' for i in ranked))
+
+    def test_cold_gate_lifts_when_no_other_provider_can_run(self):
+        self.write(quota('codex', '30d', remaining=0), quota('claude', remaining=60))
+        self.override('claude', temp='FREEZING')
+        self.assertTrue(value.rank('build', **self.paths))
+        self.assertTrue(value.rank('boost', **self.paths))
+        self.write(quota('codex', remaining=60), quota('claude', remaining=60))
+        self.assertTrue(all(i['provider'] == 'codex' for i in value.rank('build', **self.paths)))
+
+    def test_refused_model_is_ranked_out_until_it_lapses(self):
+        self.write(quota('codex', remaining=60), quota('claude', remaining=60))
+        value.block('codex:gpt-6.1-sol', 'model is not supported', NOW + dt.timedelta(days=1), path=self.pace.parent / value.BLOCKS)
+        ids = [i['id'] for i in value.rank('build', now=NOW, **{k: v for k, v in self.paths.items() if k != 'now'})]
+        self.assertFalse(any(i.startswith('sol-') for i in ids))
+        later = NOW + dt.timedelta(days=2)
+        ids = [i['id'] for i in value.rank('build', now=later, **{k: v for k, v in self.paths.items() if k != 'now'})]
+        self.assertTrue(any(i.startswith('sol-') for i in ids))
 
     def test_unsupported_window_cannot_bind_low_sample_fallback(self):
         valid = quota('codex', burn=None, low=True)
@@ -202,8 +229,10 @@ class ValueTests(unittest.TestCase):
         for role, rule in config.items():
             eligible = sorted([i for i in value.points() if i['id'].split('-')[0] in rule['families']
                                and i['q'] >= rule['floor']], key=lambda i: (i['q'], i['id']))
-            ids = [i['id'] for i in eligible]
-            normal = value.pick(role, **self.paths)['pick']['id']
+            normal = value.pick(role, **self.paths)['pick']
+            # The other provider's interleaved points are no rungs.
+            ids = [i['id'] for i in eligible if i['provider'] == normal['provider']]
+            normal = normal['id']
             for stakes in value.STAKES:
                 chosen = value.pick(role, stakes=stakes, **self.paths)['pick']['id']
                 self.assertLessEqual(ids.index(chosen), ids.index(normal) + 2)
@@ -401,13 +430,13 @@ class RoutingTests(unittest.TestCase):
         with patch.dict(os.environ, {'ARGV_OUT': str(self.home / 'codex.txt'), 'CLAUDE_ARGV': str(self.home / 'claude.txt')}):
             self.assertEqual(self.run_job('--stakes', 'important', '--allow-claude'), 0)
         attempts = json.loads(self.meta.read_text())['attempts']
-        self.assertEqual([i['point'] for i in attempts], ['sol-xhigh', 'opus-medium'])
-        self.assertEqual([i['effort'] for i in attempts], ['xhigh', 'medium'])
+        self.assertEqual([i['point'] for i in attempts], ['sol-xhigh', 'opus-high'])
+        self.assertEqual([i['effort'] for i in attempts], ['xhigh', 'high'])
         self.assertEqual([i['provider'] for i in attempts], ['codex:gpt-6.1-sol', 'claude:opus'])
         self.assertIn('model_reasoning_effort=xhigh', (self.home / 'codex.txt').read_text())
         argv = (self.home / 'claude.txt').read_text().splitlines()
-        self.assertEqual(argv[argv.index('--effort') + 1], 'medium')
-        self.assertEqual([json.loads(i)['point'] for i in self.log.read_text().splitlines()], ['sol-xhigh', 'opus-medium'])
+        self.assertEqual(argv[argv.index('--effort') + 1], 'high')
+        self.assertEqual([json.loads(i)['point'] for i in self.log.read_text().splitlines()], ['sol-xhigh', 'opus-high'])
 
     def test_runner_attempts_at_most_three_points(self):
         self.fake('codex', 'exit 7\n')

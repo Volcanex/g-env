@@ -1,4 +1,4 @@
-"""Luna boost hooks and scout rounds, with no model calls or network."""
+"""Scout hooks and scout rounds, with no model calls or network."""
 from contextlib import redirect_stdout
 import importlib.util
 from importlib.machinery import SourceFileLoader
@@ -158,7 +158,7 @@ class HookTest(unittest.TestCase):
         self.findings(4, 5, 3)
         result = json.loads(self.fail_tool())['hookSpecificOutput']
         self.assertEqual(result, {'hookEventName': 'PostToolUse',
-                                 'additionalContext': 'Luna boost, web research worth 5/5: official API 1. '
+                                 'additionalContext': 'Scout, web research worth 5/5: official API 1. '
                                                       'Why it matters: exact fix Source: https://example.org/1'})
         state = hook.read_state(self.directory)
         self.assertEqual((state['count'], state['delivered'], state['last_injection']),
@@ -287,14 +287,14 @@ class HookTest(unittest.TestCase):
     def test_pointer_caps_label_and_preserves_url(self):
         row = {'url': 'https://example.org/api', 'what': ('label\n' * 100), 'score': 4}
         line = hook.pointer(row)
-        self.assertEqual(line, 'Luna boost, web research worth 4/5: ' + ('label ' * 14)[:80] + '. Source: https://example.org/api')
+        self.assertEqual(line, 'Scout, web research worth 4/5: ' + ('label ' * 14)[:80] + '. Source: https://example.org/api')
         self.assertEqual(hook.pointer({'url': 'https://example.org/' + 'x' * 300}), '')
 
     def test_pointer_delivers_the_content_on_one_line(self):
         row = {'url': 'https://example.org/api', 'what': 'API docs', 'score': 5, 'why': 'fixes the\nexact error',
                'content': 'Vertices.raw takes a Float32List of\npositions and ' + 'x' * 700}
         line = hook.pointer(row)
-        self.assertTrue(line.startswith('Luna boost, web research worth 5/5: API docs. '
+        self.assertTrue(line.startswith('Scout, web research worth 5/5: API docs. '
                                         'Vertices.raw takes a Float32List of positions and xxx'))
         self.assertIn(' Why it matters: fixes the exact error Source: https://example.org/api', line)
         self.assertNotIn('\n', line)
@@ -453,7 +453,7 @@ else:
         self.assertEqual(calls[1]['context']['already_found'][0]['url'], found[0]['url'])
         self.assertIn('--role', calls[0]['argv'])
         self.assertIn('boost', calls[0]['argv'])
-        self.assertTrue(calls[0]['argv'][calls[0]['argv'].index('--label') + 1].startswith('Luna boost: '))
+        self.assertTrue(calls[0]['argv'][calls[0]['argv'].index('--label') + 1].startswith('Scout: '))
         self.assertIn('credentials', (self.directory / 'prompt.txt').read_text())
 
     def test_runner_error_is_quiet_and_stops_rounds(self):
@@ -557,9 +557,9 @@ else:
 
     def test_label_uses_teammate_summary(self):
         self.assertEqual(scout.label('<teammate-message teammate_id="team-lead" summary="Finish Wing motion">\nDo it'),
-                         'Luna boost: Finish Wing motion')
-        self.assertEqual(scout.label('<teammate-message teammate_id="x">\n  Build the  page'), 'Luna boost: Build the page')
-        self.assertEqual(scout.label('Plain brief'), 'Luna boost: Plain brief')
+                         'Scout: Finish Wing motion')
+        self.assertEqual(scout.label('<teammate-message teammate_id="x">\n  Build the  page'), 'Scout: Build the page')
+        self.assertEqual(scout.label('Plain brief'), 'Scout: Plain brief')
 
     def test_prompt_asks_for_none_when_nothing_found(self):
         self.run_fake("import pathlib; pathlib.Path('stop').touch()\n")
