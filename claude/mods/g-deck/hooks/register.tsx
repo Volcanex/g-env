@@ -89,7 +89,13 @@ export async function tick($: $, home: string) {
       delivered = state.delivered ?? []
       let found = 0
       try { found = (await $.fs.read(`${dir}/findings.jsonl`)).split('\n').filter(Boolean).length } catch {}
-      scout = { running: !(await $.fs.exists(`${dir}/stop`)), found }
+      // The runner logs each attempt's point (e.g. haiku-medium) to scout.log; the last start is the live one.
+      let rung: string | undefined
+      try {
+        const starts = (await $.fs.read(`${dir}/scout.log`)).split('\n').filter(l => l.startsWith('[g-agent-run] start '))
+        if (starts.length) rung = JSON.parse(starts[starts.length - 1].slice(20)).point
+      } catch {}
+      scout = { running: !(await $.fs.exists(`${dir}/stop`)), found, point: rung }
     } catch {}
     // The orchestrator hears what Luna fed a worker once that worker is done, so it can weigh the result.
     if (isOver && agent.ended === undefined && delivered.length && claimOnce(digested, agent.id)) {
@@ -202,8 +208,8 @@ async function deck($: $, e: Parameters<$['ui']['resolve']>[0], width: number) {
           return [
             row(agent.id, agent.depth, point(agent), agent.type, agent.description,
                 age((agent.ended ?? now) - agent.started), agent.ctx, marks(agent), isOver, agent.fails > 1 || agent.status === 'failed'),
-            // The Luna scout searching alongside this agent: what it found, and what it passed on.
-            scout && row(`${agent.id}-scout`, agent.depth + 1, 'luna-medium', 'luna scout', `found ${scout.found}, gave ${agent.luna}`,
+            // The scout searching alongside this agent (Luna, or Haiku while Codex is out): what it found, and what it passed on.
+            scout && row(`${agent.id}-scout`, agent.depth + 1, scout.point, `${scout.point?.split('-')[0] ?? 'web'} scout`, `found ${scout.found}, gave ${agent.luna}`,
                          '', undefined, scout.running ? 'searching' : 'done', !scout.running || isOver, false),
           ]
         })}
