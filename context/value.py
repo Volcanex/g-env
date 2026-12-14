@@ -89,6 +89,15 @@ def block(spec, reason, until, home=None, path=None):
     tmp.replace(target)
 
 
+def paused():
+    """Providers the operator has switched off by hand: {name: reason}, from context/paused.json.
+    Tracked in genv so every host sees it; an empty object turns them back on."""
+    try:
+        return {k: str(v) for k, v in json.loads((HERE / 'paused.json').read_text()).items() if v}
+    except Exception:
+        return {}
+
+
 def out(rows, floor):
     """Why a provider cannot run anything now (a window under the quota floor), or None."""
     for row in rows:
@@ -165,7 +174,7 @@ def prices(home=None, now=None, pace_path=None, mode_path=None, overrides=None, 
             price *= 0.6
             mu = 0.0
         result[provider] = {'r': r, 'lambda': price, 'mu': mu, 'reserve': reserve, 'temp': temp, 'source': source,
-                            'speed': override.get('speed') or 'NORMAL', 'out': out(every, quota_floor),
+                            'speed': override.get('speed') or 'NORMAL', 'out': paused().get(provider) or out(every, quota_floor),
                             'blocked': {k: v for k, v in refused.items() if k.startswith(provider + ':')}}
     return result
 
