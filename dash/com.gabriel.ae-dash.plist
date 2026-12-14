@@ -7,10 +7,10 @@
   <key>ProgramArguments</key>
   <array>
     <string>/opt/homebrew/bin/python3.12</string>
-    <string>/Users/gabriel/Desktop/genv/dash/app.py</string>
+    <string>/Users/gabriel/genv/dash/app.py</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>/Users/gabriel/Desktop/genv/dash</string>
+  <string>/Users/gabriel/genv/dash</string>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>

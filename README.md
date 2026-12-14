@@ -63,9 +63,9 @@ genv term main|secondary       # which screen the terminal tab lives on
 ## Fresh machine
 
 ```sh
-git clone <your instance repo> ~/Desktop/gp-core
-git clone <this repo> ~/Desktop/g-env
-cd ~/Desktop/g-env
+git clone <your instance repo> ~/gcore
+git clone <this repo> ~/genv
+cd ~/genv
 ./bootstrap.sh
 ```
 
