@@ -1,9 +1,9 @@
 {
- "as_of": "2026-11-16",
+ "as_of": "2026-12-14",
  "sources": [
   {
    "id": "AA",
-   "name": "Artificial Analysis Intelligence Index v5.0.1",
+   "name": "Artificial Analysis Intelligence Index v5.0.2",
    "url": "https://artificialanalysis.ai/"
   },
   {
@@ -32,7 +32,7 @@
    "role": "orchestrator",
    "sources": {
     "AA": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5",
+    "TB4": "https://artificialanalysis.ai/models/claude-opus-5-5",
     "cost": "https://platform.claude.com/docs/en/about-claude/pricing",
     "DA": "https://www.designarena.ai/models",
     "released": "https://platform.claude.com/docs/en/models/opus-5-5/overview"
@@ -52,7 +52,7 @@
    "role": "precision worker",
    "sources": {
     "AA": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5",
+    "TB4": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
     "cost": "https://platform.claude.com/docs/en/about-claude/pricing",
     "DA": "https://www.designarena.ai/models",
     "released": "https://platform.claude.com/docs/en/models/sonnet-5-5/overview"
@@ -73,7 +73,7 @@
    "note": "5.5 soon",
    "sources": {
     "AA": "https://artificialanalysis.ai/models/claude-fable-5-1",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/gpt-6-astra-vs-claude-fable-5-1",
+    "TB4": "https://artificialanalysis.ai/models/claude-fable-5-1",
     "cost": "https://platform.claude.com/docs/en/about-claude/pricing",
     "DA": "https://www.designarena.ai/models/claude-fable-5-1",
     "released": "https://platform.claude.com/docs/en/models/fable-5-1/overview"
@@ -85,15 +85,15 @@
    "access": "claude-sub",
    "released": "2026-10-07",
    "scores": {
-    "AA": 36,
+    "AA": 37,
     "TB4": 32.8
    },
    "cost": "$0.10/$0.50 API for prompts up to 100k tokens, $0.50/$2.50 above",
    "role": "cheap Claude worker",
-   "note": "xhigh 35 at $.25; max 36 but ~3min first token",
+   "note": "xhigh 35 at $1.09; max 37 but ~3min first token",
    "sources": {
     "AA": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-1-sol",
+    "TB4": "https://artificialanalysis.ai/models/claude-haiku-5-5",
     "cost": "https://platform.claude.com/docs/en/about-claude/pricing",
     "released": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
     "note": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
@@ -112,12 +112,12 @@
    "cost": "~Sonnet price",
    "role": "default worker",
    "sources": {
-    "AA": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra",
+    "AA": "https://artificialanalysis.ai/models/gpt-6-1-sol",
+    "TB4": "https://artificialanalysis.ai/models/gpt-6-1-sol",
     "cost": "https://developers.openai.com/api/docs/pricing",
     "DA": "https://www.designarena.ai/models",
     "released": "https://developers.openai.com/api/docs/changelog",
-    "note": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+    "note": "https://artificialanalysis.ai/models/gpt-6-1-sol"
    },
    "note": "at medium; high 50, max 55"
   },
@@ -134,8 +134,8 @@
    "cost": "5x Sol",
    "role": "occasional reviewer",
    "sources": {
-    "AA": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra",
+    "AA": "https://artificialanalysis.ai/models/gpt-6-astra",
+    "TB4": "https://artificialanalysis.ai/models/gpt-6-astra",
     "cost": "https://developers.openai.com/api/docs/pricing",
     "DA": "https://www.designarena.ai/models/gpt-6-astra",
     "released": "https://developers.openai.com/api/docs/changelog"
@@ -155,8 +155,8 @@
    "role": "bulk gather/transform",
    "sources": {
     "cost": "https://developers.openai.com/api/docs/pricing",
-    "AA": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna",
+    "AA": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "TB4": "https://artificialanalysis.ai/models/gpt-6-luna",
     "DA": "https://www.designarena.ai/models",
     "released": "https://developers.openai.com/api/docs/changelog"
    }
@@ -174,7 +174,7 @@
    "role": "new, unassessed",
    "sources": {
     "AA": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5",
+    "TB4": "https://artificialanalysis.ai/models/claude-fable-5-2",
     "cost": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
     "released": "https://platform.claude.com/docs/en/models/fable-5-2/overview"
    }
@@ -206,8 +206,60 @@
    "role": "new, unassessed",
    "sources": {
     "AA": "https://artificialanalysis.ai/leaderboards/models",
-    "TB4": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-gpt-6-1-sol",
+    "TB4": "https://artificialanalysis.ai/models/gpt-6-1-terra",
     "cost": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+    "released": "https://developers.openai.com/api/docs/changelog"
+   }
+  },
+  {
+   "id": "gpt-6.2-sol",
+   "vendor": "openai",
+   "access": "api",
+   "released": "2026-11-17",
+   "scores": {
+    "AA": 57,
+    "TB4": 60.1
+   },
+   "cost": "$2 / MTok input, $10 / MTok output",
+   "role": "new, unassessed",
+   "sources": {
+    "AA": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "TB4": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "cost": "https://developers.openai.com/api/docs/pricing",
+    "released": "https://developers.openai.com/api/docs/changelog"
+   }
+  },
+  {
+   "id": "gpt-6.2-astra",
+   "vendor": "openai",
+   "access": "api",
+   "released": "2026-11-17",
+   "scores": {
+    "AA": 62,
+    "TB4": 64.1
+   },
+   "cost": "$8 / MTok input, $40 / MTok output",
+   "role": "new, unassessed",
+   "sources": {
+    "AA": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+    "TB4": "https://artificialanalysis.ai/models/gpt-6-2-astra",
+    "cost": "https://developers.openai.com/api/docs/pricing",
+    "released": "https://developers.openai.com/api/docs/changelog"
+   }
+  },
+  {
+   "id": "gpt-6.3-astra",
+   "vendor": "openai",
+   "access": "api",
+   "released": "2026-12-11",
+   "scores": {
+    "AA": 64
+   },
+   "cost": "$8 / MTok input, $40 / MTok output",
+   "role": "new, unassessed",
+   "sources": {
+    "AA": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "cost": "https://developers.openai.com/api/docs/pricing",
     "released": "https://developers.openai.com/api/docs/changelog"
    }
   }
@@ -217,45 +269,18 @@
    "model": "haiku-5.5",
    "effort": "low",
    "score": 19,
-   "cost_usd": 0.04,
-   "ttft_s": 5,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "cost_usd": 0.12,
+   "ttft_s": 7,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
    "model": "haiku-5.5",
    "effort": "medium",
    "score": 25,
-   "cost_usd": 0.09,
-   "ttft_s": 10,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
-  },
-  {
-   "model": "haiku-5.5",
-   "effort": "high",
-   "score": 30,
-   "cost_usd": 0.16,
-   "ttft_s": 18,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
-  },
-  {
-   "model": "haiku-5.5",
-   "effort": "xhigh",
-   "score": 35,
-   "cost_usd": 0.25,
-   "ttft_s": 50,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
-  },
-  {
-   "model": "haiku-5.5",
-   "effort": "max",
-   "score": 36,
-   "cost_usd": 0.41,
-   "ttft_s": 185,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "cost_usd": 0.34,
+   "ttft_s": 11,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
@@ -263,17 +288,26 @@
    "effort": "low",
    "score": 26,
    "cost_usd": 0.51,
-   "ttft_s": 2,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 3,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5"
+  },
+  {
+   "model": "haiku-5.5",
+   "effort": "high",
+   "score": 30,
+   "cost_usd": 0.66,
+   "ttft_s": 21,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
    "model": "sonnet-5.5",
    "effort": "medium",
    "score": 31,
    "cost_usd": 0.78,
-   "ttft_s": 4,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 5,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5"
   },
   {
@@ -281,17 +315,17 @@
    "effort": "low",
    "score": 35,
    "cost_usd": 0.98,
-   "ttft_s": 5,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 6,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5"
   },
   {
    "model": "sonnet-5.5",
    "effort": "high",
-   "score": 42,
+   "score": 41,
    "cost_usd": 1.64,
-   "ttft_s": 8,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 11,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5"
   },
   {
@@ -299,8 +333,8 @@
    "effort": "medium",
    "score": 48,
    "cost_usd": 2.45,
-   "ttft_s": 15,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 17,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5"
   },
   {
@@ -308,46 +342,26 @@
    "effort": "low",
    "score": 54,
    "cost_usd": 3.1,
-   "ttft_s": 7,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
-  },
-  {
-   "model": "opus-5.5",
-   "effort": "high",
-   "score": 52,
-   "cost_usd": 3.49,
-   "ttft_s": 25,
+   "ttft_s": 10,
    "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
-   "source": "https://artificialanalysis.ai/models/claude-opus-5-5",
-   "note": "cost estimated: output tokens per task x the max rung price per output token (AA prints only the max cost); checked 2026-12-10"
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
   },
   {
    "model": "fable-5.2",
    "effort": "medium",
    "score": 56,
    "cost_usd": 3.8,
-   "ttft_s": 9,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
-  },
-  {
-   "model": "sonnet-5.5",
-   "effort": "xhigh",
-   "score": 50,
-   "cost_usd": 4.29,
-   "ttft_s": 25,
+   "ttft_s": 12,
    "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
-   "source": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
-   "note": "cost estimated: output tokens per task x the max rung price per output token (AA prints only the max cost); checked 2026-12-10"
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
   },
   {
    "model": "opus-5.5",
    "effort": "xhigh",
-   "score": 57,
+   "score": 58,
    "cost_usd": 6.05,
-   "ttft_s": 77,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 107,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5"
   },
   {
@@ -355,8 +369,8 @@
    "effort": "high",
    "score": 62,
    "cost_usd": 9.08,
-   "ttft_s": 27,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 33,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
   },
   {
@@ -364,8 +378,8 @@
    "effort": "max",
    "score": 65,
    "cost_usd": 26.54,
-   "ttft_s": 232,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
+   "ttft_s": 279,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
    "source": "https://artificialanalysis.ai/models/comparisons/claude-fable-5-2-vs-claude-opus-5-5"
   }
  ],
@@ -407,54 +421,45 @@
    "effort": "low",
    "score": 10,
    "cost_usd": 0.01,
-   "ttft_s": 3,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna"
+   "ttft_s": 2,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
    "model": "gpt-6-luna",
    "effort": "medium",
    "score": 18,
-   "cost_usd": 0.04,
+   "cost_usd": 0.05,
    "ttft_s": 5,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna"
-  },
-  {
-   "model": "gpt-6-luna",
-   "effort": "none",
-   "score": 9,
-   "cost_usd": 0.07,
-   "ttft_s": 2,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna"
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
    "model": "gpt-6-luna",
    "effort": "high",
    "score": 21,
-   "cost_usd": 0.07,
+   "cost_usd": 0.08,
    "ttft_s": 10,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna"
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
+  },
+  {
+   "model": "gpt-6-luna",
+   "effort": "none",
+   "score": 9,
+   "cost_usd": 0.1,
+   "ttft_s": 1,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
    "model": "gpt-6-luna",
    "effort": "xhigh",
    "score": 23,
-   "cost_usd": 0.1,
+   "cost_usd": 0.14,
    "ttft_s": 17,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna"
-  },
-  {
-   "model": "gpt-6-luna",
-   "effort": "max",
-   "score": 28,
-   "cost_usd": 0.15,
-   "ttft_s": 74,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-luna"
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
    "model": "gpt-6.1-sol",
@@ -462,89 +467,106 @@
    "score": 35,
    "cost_usd": 0.16,
    "ttft_s": 3,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-1-sol",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
+  },
+  {
+   "model": "gpt-6-luna",
+   "effort": "max",
+   "score": 28,
+   "cost_usd": 0.2,
+   "ttft_s": 62,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-gpt-6-luna"
   },
   {
    "model": "gpt-6.1-sol",
    "effort": "medium",
    "score": 46,
    "cost_usd": 0.36,
-   "ttft_s": 5,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "ttft_s": 8,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-1-sol",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
   },
   {
    "model": "gpt-6.1-sol",
    "effort": "high",
    "score": 50,
    "cost_usd": 0.59,
-   "ttft_s": 33,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "ttft_s": 55,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-1-sol",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
   },
   {
    "model": "gpt-6.1-sol",
    "effort": "xhigh",
    "score": 52,
    "cost_usd": 0.76,
-   "ttft_s": 68,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
-  },
-  {
-   "model": "gpt-6.1-sol",
-   "effort": "max",
-   "score": 55,
-   "cost_usd": 1.27,
-   "ttft_s": 167,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "ttft_s": 101,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-1-sol",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
   },
   {
    "model": "gpt-6-astra",
    "effort": "low",
    "score": 43,
    "cost_usd": 1.42,
-   "ttft_s": 4,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "ttft_s": 3,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-astra",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
+  },
+  {
+   "model": "gpt-6.1-sol",
+   "effort": "max",
+   "score": 55,
+   "cost_usd": 1.46,
+   "ttft_s": 160,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-1-sol"
   },
   {
    "model": "gpt-6-astra",
    "effort": "medium",
    "score": 52,
    "cost_usd": 2.73,
-   "ttft_s": 6,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "ttft_s": 8,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-astra",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
   },
   {
    "model": "gpt-6-astra",
    "effort": "high",
    "score": 55,
    "cost_usd": 3.24,
-   "ttft_s": 49,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "ttft_s": 57,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-astra",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
   },
   {
    "model": "gpt-6-astra",
    "effort": "xhigh",
    "score": 55,
    "cost_usd": 3.66,
-   "ttft_s": 87,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "ttft_s": 93,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-astra",
+   "note": "score and ttft_s re-verified 2026-12-14 on source; cost_usd carried from the v5.0.1 cell at https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra (404 on 2026-12-14), AA model page prints only the max cost"
   },
   {
    "model": "gpt-6-astra",
    "effort": "max",
    "score": 57,
-   "cost_usd": 6.24,
-   "ttft_s": 198,
-   "benchmark": "Artificial Analysis Intelligence Index v5.0.1",
-   "source": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-astra"
+   "cost_usd": 7.09,
+   "ttft_s": 206,
+   "benchmark": "Artificial Analysis Intelligence Index v5.0.2",
+   "source": "https://artificialanalysis.ai/models/gpt-6-astra"
   }
  ],
  "taste_note": "Taste is how well a model one-shots loosely specified work judged by eye (layout, spacing, hierarchy, polish, tone) beyond what its intelligence predicts. value.py derives it, in AA points, as each model's Design Arena overall Elo (DA, human votes on blind design tournaments) minus the Elo a straight-line fit on AA predicts. Roles with a taste weight count it that many times (design 2, Gabriel's ask: double whatever the leaderboard says). DA as of 2026-10-05; 6.1 Sol is unrated, so its DA is GPT-6 Sol's. Retune by updating DA scores."
