@@ -376,7 +376,17 @@ def _sources(home):
             sources = {}
     except (OSError, ValueError, AttributeError):
         sources = {}
-    return {'host': str(root / 'host.md'), **sources}
+    here = Path(__file__).resolve().parent
+    defaults = {'host': str(root / 'host.md'), 'shared': str(here / 'shared.md')}
+    try:
+        sys.path.insert(0, str(here))
+        from instance import instance
+        conventions = instance()
+        if conventions and (conventions / 'conventions.md').exists():
+            defaults['conventions'] = str(conventions / 'conventions.md')
+    except Exception:
+        pass
+    return {**defaults, **{k: v for k, v in sources.items() if isinstance(v, str)}}
 
 
 def _manifest():
