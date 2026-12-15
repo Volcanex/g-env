@@ -584,16 +584,22 @@ or more than 3 models change. `--dry-run` prints the diff and changes nothing. T
 ladder is the non-dominated set over score, cost per task and AA time to first
 token; quota weighting per model is unpublished, so $ is only an API-price proxy.
 
-**`g-cron`** lists every scheduled job on h, b and h2 (hosts from gcore/manifest.json,
-remote ones read by piping the script to `ssh -o BatchMode=yes … python3 - --collect`):
-systemd timers (system and --user), crontabs and `/etc/cron.d`, and the Pulse model
-jobs in `brain/.pulse/crons/*.md` with their run history from `state/cron-runs.jsonl`
-(`cron-runs.json` + `cron.log` when absent). Discovery only, there is no registry to
-drift. `g-cron status` prints problems only and exits 1; `--record` writes the full
-JSON to `~/.cache/genv/g-cron.json` (0600), which `g-cron.timer` (root, every 15 min,
-unit files in /etc/systemd/system like compute-usage) refreshes. OS-noise timers are
-hidden without `--all`; the model column for non-pulse jobs is a best-effort grep.
-`brain/.pulse/crons/pulse.crons.review.md` is the daily model glance at its output.
+**`g-cron`** is the jobs and alarm primitive. It discovers every scheduled job on the
+manifest's hosts (systemd timers, crontabs, `/etc/cron.d`, Pulse jobs in
+`brain/.pulse/crons/*.md`; remote hosts by piping the script to `ssh … python3 - --collect`;
+the local host is matched by hostname) and judges the declared ones, `jobs[]` in the
+instance manifest. `g-cron check` (h2, `g-cron.timer` every 5 min) pages the spine
+(`g_spine.alerts` in brain-tools' venv) when a job's last success is older than its
+`max_age`, once, then a daily reminder, then once on recovery; three or more at once go
+as one page. State and last-success memory are in `/var/lib/g-cron/` (`heartbeat` is what
+brain-status watches). It writes `~/.cache/genv/g-cron.json`, whose `problems` (open
+alarms, then undeclared timers) G-Command's crons page shows. `g-cron apply` writes the
+units for this host's jobs that have `run`, folds and retires their old drop-ins into
+`/var/lib/g-cron/replaced/`, installs `systemd/g-alert@.service` (the OnFailure pager for
+long-running services, via `bin/g-alert`) and strips alert drop-ins from declared jobs.
+`g-cron seed` prints declarations for undeclared timers; `check --dry-run` pages nothing.
+Tests: `tests/test_g_cron_jobs.py`. How to declare a job: "Jobs and alarms" in gcore's
+`conventions.md`.
 
 **`compute-spend`** writes `~/.cache/genv/compute-spend.json` for `/compute`: Claude
 transcripts and Codex jobs/interactive sessions, by model and worker, today and
