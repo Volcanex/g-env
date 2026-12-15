@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Install the g-levels gate engine as a versioned tool, and link the instance's config.
+#   glevels-install [--browsers] [VERSION]       VERSION is a g-levels git tag (default below)
+# The engine is a library (Volcanex/g-levels, public); the rules come from packs the config names
+# (gp-core/levels for this instance). Prefers uv, then pipx, then a plain venv. As root on Linux it
+# installs once for the host (/opt/glevels, /usr/local/bin/glevels), replacing the old checkout shim.
+# --browsers also installs Chromium and WebKit for the page sensors.
+set -euo pipefail
+
+VERSION="v1.0.0"
+BROWSERS=0
+for arg in "$@"; do
+  case "$arg" in
+    --browsers) BROWSERS=1 ;;
+    v*) VERSION="$arg" ;;
+    *) echo "usage: glevels-install [--browsers] [vX.Y.Z]" >&2; exit 2 ;;
+  esac
+done
+SPEC="g-levels[browser] @ git+https://github.com/Volcanex/g-levels@$VERSION"
+
+if [[ "$(id -u)" == 0 && "$(uname -s)" == Linux ]]; then
+  HOME_DIR=/opt/glevels BIN=/usr/local/bin
+else
+  HOME_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/glevels" BIN="$HOME/.local/bin"
+fi
+mkdir -p "$BIN"
+
+# Already at this version: only (re)link the config below.
+have="$(glevels --version 2>/dev/null || true)"
+if [[ "$have" == *" ${VERSION#v}" && "$BROWSERS" == 0 ]]; then
+  SKIP_ENGINE=1
+else
+  SKIP_ENGINE=0
+fi
+
+# A shim that put a checkout on sys.path (the pre-library install) is not a tool: replace it.
+if [[ -f "$BIN/glevels" && ! -L "$BIN/glevels" ]] && grep -q "sys.path.insert" "$BIN/glevels" 2>/dev/null; then
+  mv "$BIN/glevels" "$BIN/glevels.shim-backup.$(date +%s)"
+  echo "glevels: moved the old checkout shim aside"
+fi
+
+if [[ "$SKIP_ENGINE" == 0 ]]; then
+python=""
+for p in python3.13 python3.12 python3.11 python3; do
+  if command -v "$p" >/dev/null && "$p" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+    python="$(command -v "$p")"; break
+  fi
+done
+
+if command -v uv >/dev/null && [[ "$HOME_DIR" != /opt/glevels ]]; then
+  uv tool install --force --python 3.12 "$SPEC"
+  tool_python="$(uv tool dir)/g-levels/bin/python"
+elif command -v pipx >/dev/null && [[ -n "$python" && "$HOME_DIR" != /opt/glevels ]]; then
+  pipx install --force --python "$python" "$SPEC"
+  tool_python="$(pipx environment --value PIPX_LOCAL_VENVS)/g-levels/bin/python"
+else
+  [[ -n "$python" ]] || { echo "glevels: needs Python 3.11 or newer (or uv)" >&2; exit 1; }
+  "$python" -m venv "$HOME_DIR/venv"
+  "$HOME_DIR/venv/bin/pip" install -q --upgrade "$SPEC"
+  ln -sf "$HOME_DIR/venv/bin/glevels" "$BIN/glevels"
+  tool_python="$HOME_DIR/venv/bin/python"
+fi
+
+if [[ "$BROWSERS" == 1 ]]; then
+  "$tool_python" -m playwright install chromium webkit
+fi
+fi
+
+# The instance config: gp-core/levels/config.toml names the packs, ledger and alert.
+INSTANCE="$("$(dirname "$0")/g-instance" 2>/dev/null || true)"
+if [[ -n "$INSTANCE" && -e "$INSTANCE/levels/config.toml" ]]; then
+  mkdir -p "$HOME/.config/glevels"
+  ln -sfn "$INSTANCE/levels/config.toml" "$HOME/.config/glevels/config.toml"
+fi
+
+echo "glevels: $(glevels --version 2>/dev/null || "$BIN/glevels" --version) ($VERSION wanted)"

@@ -96,6 +96,11 @@ link "$REPO/bin/g-eburn" "$HOME/.local/bin/g-eburn"
 link "$REPO/bin/g-projects" "$HOME/.local/bin/g-projects"
 link "$REPO/bin/refresh-models" "$HOME/.local/bin/refresh-models"
 link "$REPO/bin/g-instance" "$HOME/.local/bin/g-instance"
+link "$REPO/bin/glevels-install" "$HOME/.local/bin/glevels-install"
+
+# g-levels: the gate engine as a versioned tool, and the instance's config (packs, ledger, alert)
+# linked from $INSTANCE/levels/config.toml. Gates run themselves at push and deploy.
+"$REPO/bin/glevels-install" || echo "glevels: install failed; run glevels-install by hand"
 
 # Codex
 mkdir -p "$HOME/.codex/rules"
