@@ -433,7 +433,8 @@ def host_section(home, cwd, source):
         hosts = _manifest()['hosts']
         me = this_host(hosts)
         if me:
-            line = f"This host: {me['id']} ({me.get('provider', '?')}, {me.get('role', '?')}), user {me.get('user', '?')}"
+            line = (f"This host: {me['id']} ({me.get('provider', '?')}, {me.get('role', '?')}"
+                    + (f", {_status(me).upper()}" if _status(me) else '') + f"), user {me.get('user', '?')}")
         else:
             line = 'This host: not in manifest.json (set G_HOST)'
         others = [h['id'] + (f" ({_status(h)})" if _status(h) else '') for h in hosts if h is not me]
