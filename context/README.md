@@ -28,33 +28,28 @@ when a managed skill disappears. Vendor settings, hooks, credentials and session
 are not migration inputs. Independent settings/hook configs are preserved by
 bootstrap; merge the tracked hook if needed.
 
-The loader never truncates. Every section renders whole and is short by design;
-reference detail sits behind one-line pointers that agents follow on demand:
+The loader never truncates. It has two outputs (see `CLAUDE.md` here): the core,
+injected every session and kept under 4 KB, and `--topic NAME` reference read on demand.
 
-- host, gcore conventions and topology: a source that marks
-  `<!-- SESSION:START -->`/`<!-- SESSION:END -->` blocks contributes exactly those
-  blocks (its author chose them) and is labelled "rest on demand"; a source without
-  markers renders whole, so forgetting them costs length, never content. gcore's
-  `render_context.py` marks the generated Hosts list.
-- shared policy: `shared.md` whole. Each rule lives in one place: the operator's
-  agent-interaction rules in the instance's `conventions.md`, standing policy in `shared.md`,
-  detail in `reference.md`.
-- Pulse: priority entries only (P0/urgent/warning/broken and similar), at most
-  five whole entries plus an explicit count of the rest.
-- Brain: one orientation line (count, broken count), up to four relevant note
-  paths with an explicit "+N more", and housekeeping only when actionable (moved
-  dependencies, or a condensation backlog of 50+ or 10+ possibly outdated). An
-  orientation it cannot parse renders whole.
-- Compute pace and Models render from their data files. `models.json` (roster, `effort_ladder`
-  over score, cost and latency, SWE-bench Pro note) is refreshed weekly by `bin/refresh-models`;
-  every number carries a source URL and `as_of` marks staleness after 45 days. Model calls go
-  through `bin/g-agent-run` (`providers.json`).
+- host: identity rendered from the manifest (`G_HOST`, the runner on macOS, else
+  hostname or address match), then `~/.agents/host.md`'s SESSION block, or all of it when
+  unmarked, so forgetting the markers costs length, never content.
+- rules: the SESSION blocks of `shared.md` and the instance's `conventions.md`. Each rule
+  lives in one place: the operator's agent-interaction rules in `conventions.md`,
+  standing policy in `shared.md` (core in its SESSION block, the rest in sections that
+  topics render), detail in `reference.md`.
+- now: price and normal picks from compute pace, Claude's quota lines, pause state from
+  `paused.json`, health (at most six per state plus a count), Pulse priority entries (at
+  most five plus a count) and one Brain line, housekeeping only when actionable.
+- topics: `hosts` from `manifest.json`, `roster` from `models.json` (refreshed weekly by
+  `bin/refresh-models`; `as_of` marks staleness after 45 days), `staffing`, `research`,
+  `brain` and `conventions` from named sections. No prose copy of either data file.
 
 A section whose builder fails renders one line naming what to read instead.
-`TARGET_CHARS` (10000) is the Claude Code hook cap and `SOURCE_CHARS` gives each source its own budget. `scripts/test_codex_context.py` renders
-the real shared/gcore sources with realistic Pulse and orientation and fails if the
-total or any source grows past its budget. It also checks every phrase in
-`context/rules.ledger` against shared.md, so dropping a rule takes a visible ledger
+`CORE_CHARS` (4096) bounds the core and `SOURCE_CHARS` each SESSION excerpt. `scripts/test_codex_context.py` renders
+the real shared/gcore sources with realistic Pulse, health and orientation and fails if the
+core or any excerpt grows past its budget. It also checks every phrase in
+`context/rules.ledger` against shared.md (core or reference section), so dropping a rule takes a visible ledger
 edit. Trim rationale into reference.md when a budget is hit, never a rule.
 
 Local/public Brain reads run concurrently, with 2/4 second request timeouts,

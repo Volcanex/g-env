@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Vendor-neutral G-System session context. Local facts remain live files.
 
-Every section renders whole and is short by design; nothing is cut to fit a
-budget. Reference material lives behind pointers in the sources themselves.
-TARGET_CHARS and SOURCE_CHARS are guards enforced by the tests, not at runtime.
+Two outputs. The core (no --topic) is injected into every session: host identity,
+the SESSION blocks of shared.md and gcore conventions, live state (compute, pause,
+health, Pulse, Brain) and one pointer line per topic. `--topic NAME` renders one
+reference topic on demand: hosts from manifest.json, the roster from models.json,
+everything else from the named sections of shared.md, reference.md and conventions.md.
+Nothing is truncated; CORE_CHARS and SOURCE_CHARS are budgets the tests and the
+nightly nerve check (gcore/nerves.py) enforce, not runtime cuts.
 """
 import argparse
 import concurrent.futures
@@ -19,17 +23,19 @@ import urllib.request
 import time
 from zoneinfo import ZoneInfo
 
-# Hard cap: Claude Code saves SessionStart hook output past 10,000 chars to a file and
-# injects only a preview (Codex's additionalContextLimit is 12000). The whole render stays under it.
+# The core is paid for in every session on every host; keep it under 4 KB. A topic has no budget
+# beyond the hook cap (Claude Code saves output past 10,000 chars to a file and shows a preview).
+CORE_CHARS = 4096
 TARGET_CHARS = 10000
-# Each source has its own budget, so growth in one repo cannot force cuts to another's policy.
-SOURCE_CHARS = {'shared': 3600, 'conventions': 1700, 'topology': 700}
+# Each source's SESSION excerpt has its own budget, so growth in one repo cannot force cuts to another's.
+SOURCE_CHARS = {'host': 500, 'shared': 1700, 'conventions': 1100}
 MAX_SOURCE_CHARS = 100000
 MODELS_FILE = Path(__file__).resolve().parent / 'models.json'
 MODELS_STALE_DAYS = 45
 SESSION_START, SESSION_END = '<!-- SESSION:START -->', '<!-- SESSION:END -->'
-TITLES = {'host': 'Host', 'shared': 'Shared policy', 'conventions': 'Conventions', 'topology': 'Topology', 'models': 'Roster'}
+TITLES = {'host': 'Host', 'shared': 'Shared policy', 'conventions': 'Conventions', 'models': 'Roster'}
 MAX_PULSE_ALERTS = 5
+MAX_HEALTH = 6
 MAX_BRAIN_NOTES = 4
 CONDENSE_OUTDATED, CONDENSE_BACKLOG = 10, 50  # below both, condensation is not worth a session's attention
 STATUS_STALE_MINUTES = 15  # brain-status runs every 5; three missed runs means the board itself is stuck
@@ -106,7 +112,7 @@ def pulse_section(text):
     lines = alerts[:MAX_PULSE_ALERTS] or ['none flagged']
     if len(alerts) > MAX_PULSE_ALERTS:
         lines.append(f'+{len(alerts) - MAX_PULSE_ALERTS} more priority entries: read them with pulse_page.')
-    lines.append(f'{len(entries)} entries in all: pulse_page (or /api/pulse/page) when current state matters.')
+    lines.append(f'{len(entries)} entries in all (pulse_page when current state matters)')
     return heading + '\n' + '\n'.join(lines) + '\n'
 
 
@@ -165,12 +171,13 @@ def health_section(text, now=None):
     if age > STATUS_STALE_MINUTES:
         lines.append(f'Status board last ran {age:.0f} min ago: brain-status.timer is stuck.')
     for state in ('down', 'warn'):
-        bad = [f"{r['id']} ({r.get('detail', '')[:60]})" for r in rows if r.get('state') == state]
+        bad = [f"{r['id']} ({r.get('detail', '')[:24]})" for r in rows if r.get('state') == state]
         if bad:
-            lines.append(f'{state.title()}: ' + ', '.join(bad) + '.')
+            more = f', +{len(bad) - MAX_HEALTH} more (/api/status)' if len(bad) > MAX_HEALTH else ''
+            lines.append(f'{state.title()}: ' + ', '.join(bad[:MAX_HEALTH]) + more + '.')
     if not lines:
         return ''
-    lines.append('Tell the operator at the start; fix what is in your scope.')
+    lines[-1] += ' Tell the operator at the start; fix what is in your scope.'
     return heading + '\n' + '\n'.join(lines) + '\n'
 
 
@@ -361,33 +368,196 @@ def guarded(name, build):
         return f'## {TITLES.get(name, name.title())}\n{name} unavailable ({type(error).__name__}); read its source directly.\n'
 
 
-def context(home, cwd, pulse=True, project='', task=''):
+def _sources(home):
     root = Path(home) / '.agents'
     try:
-        config = json.loads((root / 'context.json').read_text())
-        sources = config.get('sources', {})
+        sources = json.loads((root / 'context.json').read_text()).get('sources', {})
         if not isinstance(sources, dict):
             sources = {}
     except (OSError, ValueError, AttributeError):
         sources = {}
-    sources = {'host': str(root / 'host.md'), **sources}
-    parts = ['# G-System session context\n']
-    for name in ('host', 'shared', 'conventions', 'topology'):
-        parts.append(guarded(name, lambda: source_section(name, sources.get(name))))
-    parts.append(guarded('pace', lambda: pace_section(home)))
-    parts.append(guarded('models', models_section))
+    return {'host': str(root / 'host.md'), **sources}
+
+
+def _manifest():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from instance import instance
+    return json.loads(instance('manifest').read_text())
+
+
+def _host_ips():
+    import subprocess
+    try:
+        return set(subprocess.run(['hostname', '-I'], capture_output=True, text=True, timeout=2).stdout.split())
+    except (OSError, subprocess.SubprocessError):
+        return set()
+
+
+def this_host(hosts, environ=os.environ, platform=sys.platform, hostname=None, ips=None):
+    """The manifest host this process runs on: G_HOST, a runner on macOS, else hostname or IP match."""
+    import socket
+    ids = {h['id']: h for h in hosts}
+    if environ.get('G_HOST') in ids:
+        return ids[environ['G_HOST']]
+    if platform == 'darwin':
+        return next((h for h in hosts if h.get('role') == 'runner'), None)
+    name = (hostname or socket.gethostname()).split('.')[0]
+    for h in hosts:
+        if name == h['id'] or name in h.get('aliases', []):
+            return h
+    ips = _host_ips() if ips is None else ips
+    return next((h for h in hosts if h.get('hostname') in ips), None)
+
+
+def _status(host):
+    """'retiring' and the like: an explicit status, else a notes field that opens in capitals."""
+    if host.get('status'):
+        return host['status']
+    lead = re.match(r'([A-Z]{4,})\b', host.get('notes') or '')
+    return lead.group(1).lower() if lead else ''
+
+
+def host_section(home, cwd, source):
+    """Host identity from manifest.json, then host.md's SESSION excerpt (whole when unmarked)."""
+    try:
+        hosts = _manifest()['hosts']
+        me = this_host(hosts)
+        if me:
+            line = f"This host: {me['id']} ({me.get('provider', '?')}, {me.get('role', '?')}), user {me.get('user', '?')}"
+        else:
+            line = 'This host: not in manifest.json (set G_HOST)'
+        others = [h['id'] + (f" ({_status(h)})" if _status(h) else '') for h in hosts if h is not me]
+        line += f"; cwd {cwd}. Other hosts: {', '.join(others)}."
+    except Exception as error:
+        line = f'Host identity unavailable ({type(error).__name__}); cwd {cwd}.'
+    text, _ = session_text(expand(source, local_first=True))
+    return f'## Host\n{line}\n' + (f'{text}\n' if text else '')
+
+
+def rules_section(sources):
+    parts = []
+    for name in ('shared', 'conventions'):
+        source = sources.get(name)
+        if not isinstance(source, str):
+            parts.append(f'Context unavailable: no {name} source configured; run genv context installation.')
+            continue
+        parts.append(session_text(expand(source))[0])
+    return '## Rules\n' + '\n\n'.join(parts) + '\n'
+
+
+CORE_PACE = ('price:', 'normal picks:', 'claude ', 'pace unavailable', '[pace data')
+
+
+def now_section(home, pulse_text=None, status_text=None, orientation_text=None):
+    """Live state: the compute lines a staffing choice needs, pause, health, Pulse and Brain."""
+    lines = []
+    pace = guarded('pace', lambda: pace_section(home)).splitlines()[1:]
+    lines += [line for line in pace if line.startswith(CORE_PACE)]
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import value
+        held = value.paused()
+        if held and not any(line.startswith('price:') for line in lines):
+            lines.append('Paused: ' + ', '.join(f'{k} ({v})' for k, v in held.items()) + '.')
+    except Exception:
+        pass
+    if status_text is not None:
+        lines += health_section(status_text).splitlines()[1:]
+    if pulse_text is not None:
+        body = pulse_section(pulse_text).splitlines()[1:]
+        lines.append('Pulse: ' + '; '.join(body))
+    if orientation_text is not None:
+        lines.append('Brain: ' + ' '.join(brain_section(orientation_text).splitlines()[1:]))
+    return '## Now\n' + '\n'.join(lines) + '\n'
+
+
+TOPICS = {
+    'staffing': 'routing, agent tiers, waves, compaction, full compute pace',
+    'roster': 'models, scores, effort ladder',
+    'hosts': 'hosts, services, key paths',
+    'conventions': 'git, sync, nervous system, compliance',
+    'research': 'research, verification, skills, shell gotchas',
+    'brain': 'Brain and Pulse use',
+}
+
+
+def pointer_section():
+    return ('## On demand\n`python3 ~/.agents/session-context.py --topic NAME` when the task touches it: '
+            + '; '.join(f'{name} ({what})' for name, what in TOPICS.items()) + '.\n')
+
+
+def md_section(path, heading):
+    """One `## heading` section of a Markdown file, without its SESSION markers."""
+    text = Path(path).expanduser().read_text()
+    match = re.search(r'^## ' + re.escape(heading) + r'\n(.*?)(?=^## |\Z)', text, flags=re.M | re.S)
+    if not match:
+        return f'(section "{heading}" missing from {path})'
+    return re.sub(r'<!-- SESSION:(START|END) -->\n?', '', match.group(1)).strip()
+
+
+def hosts_topic():
+    """Hosts, their services and key paths, straight from manifest.json."""
+    data = _manifest()
+    lines = []
+    for h in data['hosts']:
+        lines.append(f"### {h['id']}: {h.get('hostname')} ({h.get('provider')}), user {h.get('user')}, "
+                     f"{h.get('role')}. Aliases: {', '.join(h.get('aliases', []))}")
+        if h.get('notes'):
+            lines.append(h['notes'])
+        for k in h.get('key_paths', []):
+            lines.append(f"- `{k['path']}`: {k.get('note', '')}")
+        services = [x for x in data.get('services', []) if x.get('host') == h['id']]
+        if services:
+            lines.append('Services: ' + ', '.join(
+                x['id'] + (f" ({x['domain']})" if x.get('domain') else f" (port {x['port']})" if x.get('port') else '')
+                for x in services))
+        lines.append('')
+    return '\n'.join(lines).strip()
+
+
+def topic(name, home):
+    here = Path(__file__).resolve().parent
+    sources = _sources(home)
+    shared, reference = sources.get('shared') or str(here / 'shared.md'), here / 'reference.md'
+    conventions = sources.get('conventions')
+    if name == 'staffing':
+        body = '\n\n'.join([md_section(shared, 'Staffing'), '### Routing and small waves',
+                            md_section(reference, 'Model routing and small waves'),
+                            '### Context and compute', md_section(reference, 'Context and compute'),
+                            pace_section(home).replace('## ', '### ', 1).strip()])
+    elif name == 'roster':
+        body = models_section().split('\n', 1)[1].strip()
+    elif name == 'hosts':
+        body = hosts_topic()
+    elif name == 'conventions':
+        text = Path(conventions).read_text()
+        body = re.sub(re.escape(SESSION_START) + r'.*?' + re.escape(SESSION_END), '(session rules above: injected)',
+                      text, flags=re.S).strip()
+    elif name == 'research':
+        body = '\n\n'.join([md_section(shared, 'Research and verification'), md_section(reference, 'Research detail'),
+                            md_section(reference, 'Skills and verification')])
+    elif name == 'brain':
+        body = '\n\n'.join([md_section(shared, 'Brain'), md_section(reference, 'Brain and Pulse')])
+    else:
+        return f"Unknown topic {name!r}; topics: {', '.join(TOPICS)}"
+    return f'# G-System reference: {name}\n\n{body}\n'
+
+
+def context(home, cwd, pulse=True, project='', task=''):
+    sources = _sources(home)
+    parts = ['# G-System session context\n',
+             guarded('host', lambda: host_section(home, cwd, sources['host'])),
+             guarded('rules', lambda: rules_section(sources))]
+    live = {}
     if pulse:
         query = urllib.parse.urlencode({'cwd': cwd[:4096], 'project': project[:100], 'task': task[:1000]})
         with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-            pulse_future = pool.submit(fetch, '/api/pulse/page')
-            orientation_future = pool.submit(fetch, '/api/orient?' + query)
-            status_future = pool.submit(fetch, '/api/status')
-            pulse_text = pulse_future.result()
-            orientation_text = orientation_future.result()
-            status_text = status_future.result()
-        parts.append(guarded('health', lambda: health_section(status_text)))
-        parts.append(guarded('pulse', lambda: pulse_section(pulse_text)))
-        parts.append(guarded('brain', lambda: brain_section(orientation_text)))
+            futures = {'pulse_text': pool.submit(fetch, '/api/pulse/page'),
+                       'orientation_text': pool.submit(fetch, '/api/orient?' + query),
+                       'status_text': pool.submit(fetch, '/api/status')}
+            live = {k: f.result() for k, f in futures.items()}
+    parts.append(guarded('now', lambda: now_section(home, **live)))
+    parts.append(pointer_section())
     return '\n'.join(part for part in parts if part)
 
 
@@ -398,7 +568,11 @@ def main():
     parser.add_argument('--cwd', default=os.getcwd())
     parser.add_argument('--project', default=os.environ.get('G_SYSTEM_PROJECT', ''))
     parser.add_argument('--task', default=os.environ.get('G_SYSTEM_TASK', ''))
+    parser.add_argument('--topic', choices=sorted(TOPICS), help='Render one reference topic instead of the core')
     args = parser.parse_args()
+    if args.topic:
+        print(topic(args.topic, Path.home()))
+        return
     try:
         event = json.load(sys.stdin) if args.hook else {}
     except (ValueError, OSError):

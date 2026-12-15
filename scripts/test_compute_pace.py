@@ -319,7 +319,6 @@ class SessionBlockTests(unittest.TestCase):
         self.assertIn("used 2% so far (<3 work-h sampled)", text)
         self.assertIn("work (claude+codex, h,b):", text)
         self.assertIn("usual pace 28d avg", text)  # no complete active day: widest window
-        self.assertLessEqual(len(text), 500)
 
     def test_rate_and_run_out_render(self):
         rows = [row("seven_day", 80, at(11, 0))]
@@ -364,8 +363,8 @@ class SessionBlockTests(unittest.TestCase):
         (root / "host.md").write_text("host")
         out = ctx.context(self.home, "/p", pulse=False)
         self.assertIn("pace unavailable", out)
-        self.assertIn("## Roster", out)
-        self.assertLessEqual(len(out), ctx.TARGET_CHARS)
+        self.assertIn("--topic NAME", out)
+        self.assertLessEqual(len(out), ctx.CORE_CHARS)
 
 
 class ModelsTests(unittest.TestCase):
@@ -405,16 +404,14 @@ class ModelsTests(unittest.TestCase):
         text = ctx.models_section(today=dt.date(2026, 10, 4))
         self.assertIn("luna", text)
         self.assertNotIn("jev", text)
-        self.assertLessEqual(len(text), 1000)  # roster ~500 plus the ladder and SWE-bench lines
 
     def test_shipped_ladder_is_one_line_within_260_chars_with_latency(self):
         text = ctx.models_section(today=dt.date(2026, 10, 4))
         ladder = [l for l in text.splitlines() if l.startswith("effort ladder")]
         self.assertEqual(len(ladder), 1)
         self.assertLessEqual(len(ladder[0]), LADDER_MAX_CHARS)
-        self.assertIn("sonnet-low .35/36/1s→sonnet-med .48/41/2s→opus-low .55/42/9s", ladder[0])
-        self.assertIn("opus-max 6/58/704s", ladder[0])
-        self.assertIn("SWE-bench Pro opus $/solved: low .12 87.4%, medium .22 92.8%, high .29 95.3%", text)
+        self.assertRegex(ladder[0], r"haiku-low [\d.]+/\d+/\d+s")  # values come from models.json, refreshed weekly
+        self.assertIn("SWE-bench Pro opus $/solved: low ", text)
 
     def test_long_ladder_drops_arrow_spaces_instead_of_truncating(self):
         with tempfile.TemporaryDirectory() as tmp:

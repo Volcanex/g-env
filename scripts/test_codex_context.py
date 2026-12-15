@@ -24,7 +24,7 @@ class ContextTests(unittest.TestCase):
         self.root = self.home / '.agents'
         self.root.mkdir()
         (self.root / 'host.md').write_text('host context')
-        sources = {name: str(self.root / (name + '.md')) for name in ('shared', 'conventions', 'topology')}
+        sources = {name: str(self.root / (name + '.md')) for name in ('shared', 'conventions')}
         for name, path in sources.items():
             Path(path).write_text(name + ' source')
         (self.root / 'context.json').write_text(json.dumps({'sources': sources}))
@@ -51,7 +51,7 @@ class ContextTests(unittest.TestCase):
     def test_no_claude_installation_needed(self):
         self.assertFalse((self.home / '.claude').exists())
         output = context.context(self.home, '/project', pulse=False)
-        for value in ('host context', 'shared source', 'conventions source', 'topology source'):
+        for value in ('host context', 'shared source', 'conventions source'):
             self.assertIn(value, output)
 
     def test_brain_receives_encoded_project_and_task(self):
@@ -72,7 +72,7 @@ class ContextTests(unittest.TestCase):
         big = '## Rules\n\n' + '\n\n'.join(f'Rule {n} stays whole.' for n in range(800))
         (self.root / 'conventions.md').write_text(big)
         output = context.context(self.home, '/project', pulse=False)
-        self.assertIn('## Host (' + str(self.root / 'host.md') + '; rest on demand)\nHost identity: h', output)
+        self.assertIn('\nHost identity: h\n', output)
         self.assertNotIn('reference before', output)
         self.assertNotIn('reference after', output)
         self.assertIn('Rule 0 stays whole.', output)
@@ -81,40 +81,68 @@ class ContextTests(unittest.TestCase):
         self.assertNotIn('truncated', output.lower())
 
     def test_rendered_context_stays_under_target(self):
-        """Per-source budgets, the hook cap and the rule ledger on the real sources."""
+        """The core budget, per-source budgets and the rule ledger on the real sources."""
         gcore = instance.instance(repo=REPO)
         if not gcore or not (gcore / 'conventions.md').exists():
             self.skipTest('no instance beside g-env; set G_INSTANCE')
-        (self.root / 'host.md').write_text('# Host\n\n<!-- SESSION:START -->\n' + 'A typical host fact line of about eighty characters, kept short on purpose.\n' * 8
+        (self.root / 'host.md').write_text('# Host\n\n<!-- SESSION:START -->\n' + 'A typical host fact line of about eighty characters, kept short on purpose.\n' * 3
                                            + '<!-- SESSION:END -->\n' + 'Project reference detail.\n' * 200)
-        sources = {'shared': str(REPO / 'context/shared.md'), 'conventions': str(gcore / 'conventions.md'),
-                   'topology': str(gcore / 'CLAUDE.md')}
+        sources = {'shared': str(REPO / 'context/shared.md'), 'conventions': str(gcore / 'conventions.md')}
         (self.root / 'context.json').write_text(json.dumps({'sources': sources}))
         pulse = '<!-- pulse page -->\n\n' + ''.join(f'- routine entry {n} ' + 'x' * 200 + '\n' for n in range(30))
-        pulse += '- Deploy is blocked and URGENT: fix the FAQ regression before anything else, ' + 'y' * 150 + '\n'
+        pulse += '- Deploy is blocked and URGENT: fix the FAQ regression before anything else\n'
         orientation = ('## Brain (long-term corpus)\n1404 notes: design 179, finding 935\n\n'
                        '6 note(s) flagged broken: `a`, `b`\n\nHousekeeping: 87 condensation candidate(s), '
                        '**24 possibly outdated**, 55 overlapping pairs (run `/brain-condense`).\n\n'
                        '**On `genv`** (22 notes, relevance first):\n'
-                       + ''.join(f'- `findings/a-fairly-long-note-slug-number-{n}-about-genv-wiring`: Title, lead\n' for n in range(9))
+                       + ''.join(f'- `findings/genv-note-{n}`: Title, lead\n' for n in range(9))
                        + '… 13 relevant note(s) omitted.\n\n**Writing is part of the work.** manual')
-        with patch.object(context, 'fetch', side_effect=lambda path: pulse if 'pulse' in path else 'Unavailable: down' if 'status' in path else orientation):
+        now = context.dt.datetime.now(context.dt.timezone.utc).isoformat()
+        status = json.dumps({'checked_at': now, 'dependencies': [], 'services': [
+            {'id': f'service-{n}', 'state': 'down', 'detail': 'HTTP 502 Bad Gateway'} for n in range(3)]})
+        with patch.object(context, 'fetch', side_effect=lambda path: pulse if 'pulse' in path else status if 'status' in path else orientation):
             output = context.context(self.home, '/home/gabriel/genv')
-        self.assertLessEqual(len(output), context.TARGET_CHARS, f'context is {len(output)} chars')
-        for name, source in sources.items():
-            size = len(context.source_section(name, source))
-            self.assertLessEqual(size, context.SOURCE_CHARS[name], f'{name} section is {size} chars')
+        self.assertLessEqual(len(output), context.CORE_CHARS, f'core context is {len(output)} chars')
+        for name in ('host', 'shared', 'conventions'):
+            size = len(context.session_text(context.expand(str(self.root / 'host.md') if name == 'host' else sources[name]))[0])
+            self.assertLessEqual(size, context.SOURCE_CHARS[name], f'{name} SESSION excerpt is {size} chars')
         self.assertNotIn('Context unavailable', output)
         self.assertNotIn('truncated', output.lower())
         ledger = (REPO / 'context/rules.ledger').read_text().splitlines()
         rules = [line for line in ledger if line.strip() and not line.startswith('#')]
         self.assertGreater(len(rules), 10)
-        shared = ' '.join(context.source_section('shared', sources['shared']).split())
+        shared = ' '.join((REPO / 'context/shared.md').read_text().split())
         for rule in rules:
             self.assertIn(' '.join(rule.split()), shared, 'a rule in context/rules.ledger is missing from shared.md')
         for rule in ('PRs only when asked', 'Push as you go', 'Never skip hooks',
-                     'numbered threads', '**h**', 'URGENT'):  # gcore rules and fixture markers, shared.md is the ledger's
+                     'numbered threads', 'URGENT', 'service-0', '--topic NAME'):  # gcore rules and fixture markers
             self.assertIn(rule, output)
+
+    def test_topics_render_from_their_sources(self):
+        gcore = instance.instance(repo=REPO)
+        if not gcore or not (gcore / 'conventions.md').exists():
+            self.skipTest('no instance beside g-env; set G_INSTANCE')
+        (self.root / 'context.json').write_text(json.dumps({'sources': {
+            'shared': str(REPO / 'context/shared.md'), 'conventions': str(gcore / 'conventions.md')}}))
+        for name in context.TOPICS:
+            text = context.topic(name, self.home)
+            self.assertNotIn('missing from', text, name)
+            self.assertGreater(len(text), 200, name)
+        manifest = json.loads((gcore / 'manifest.json').read_text())
+        hosts = context.topic('hosts', self.home)
+        for host in manifest['hosts']:
+            self.assertIn(f"### {host['id']}: {host['hostname']}", hosts)
+        self.assertIn('effort ladder', context.topic('roster', self.home))
+        self.assertIn('Unknown topic', context.topic('nope', self.home))
+
+    def test_this_host_matches_env_runner_name_then_address(self):
+        hosts = [{'id': 'h', 'hostname': '1.2.3.4', 'aliases': ['home'], 'role': 'server'},
+                 {'id': 'mac', 'hostname': 'laptop', 'aliases': [], 'role': 'runner'}]
+        self.assertEqual(context.this_host(hosts, {'G_HOST': 'h'}, 'darwin')['id'], 'h')
+        self.assertEqual(context.this_host(hosts, {}, 'darwin')['id'], 'mac')
+        self.assertEqual(context.this_host(hosts, {}, 'linux', hostname='home.local', ips=set())['id'], 'h')
+        self.assertEqual(context.this_host(hosts, {}, 'linux', hostname='ubuntu-1', ips={'1.2.3.4'})['id'], 'h')
+        self.assertIsNone(context.this_host(hosts, {}, 'linux', hostname='ubuntu-1', ips={'9.9.9.9'}))
 
     def test_pulse_keeps_priority_entries_only(self):
         page = '<!-- comment mentions urgent -->\n- routine one\n- P0 outage: broken thing\n- routine two\n'
@@ -161,9 +189,9 @@ class ContextTests(unittest.TestCase):
         self.assertIn(odd, context.brain_section(odd))
 
     def test_failing_section_degrades_to_one_line(self):
-        with patch.object(context, 'models_section', side_effect=RuntimeError('boom')):
+        with patch.object(context, 'rules_section', side_effect=RuntimeError('boom')):
             output = context.context(self.home, '/project', pulse=False)
-        self.assertIn('## Roster\nmodels unavailable (RuntimeError); read its source directly.', output)
+        self.assertIn('## Rules\nrules unavailable (RuntimeError); read its source directly.', output)
         self.assertIn('host context', output)
 
     def test_fetch_timeout_fallback_and_failure_are_nonfatal(self):

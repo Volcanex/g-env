@@ -5,12 +5,17 @@ Keep permanent context code here, separate from disposable `agents/` briefs.
 `session-context.py` owns source loading, import expansion and both hook outputs.
 `instance.py` locates the operator's instance; `bin/g-instance` is its shell twin.
 
-Nothing is truncated: sections render whole, sources choose their session
-excerpt with SESSION markers, and reference detail sits behind pointers. Keep the
-total under `TARGET_CHARS` and each source under `SOURCE_CHARS` by trimming sources, not by cutting output; the tests
-enforce it. Pulse shows priority entries only; Brain one orientation line plus
-actionable housekeeping. A failing section degrades to one line. Read source paths
-live, without Claude.
+The loader has two outputs. The core (no arguments, or `--hook`) is injected into every
+session on every host and stays under `CORE_CHARS` (4 KB): host identity from the
+manifest plus host.md's SESSION block, the SESSION blocks of `shared.md` and gcore
+`conventions.md`, a `## Now` block of live state (price, normal picks and Claude's quota
+lines from compute pace, pause state, health, Pulse priority, Brain) and one pointer line.
+`--topic staffing|roster|hosts|conventions|research|brain` renders reference on demand:
+hosts from `manifest.json`, the roster from `models.json`, the rest from named `##`
+sections of `shared.md`, `reference.md` and conventions.md. Provider state never goes into
+prose: it is rendered from `paused.json` and the pace cache. Nothing is truncated; keep
+each SESSION excerpt under `SOURCE_CHARS` by trimming sources. gcore's `nerves.py`
+checks the budget nightly on every host. A failing section degrades to one line.
 
 ## Value model
 
