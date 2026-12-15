@@ -174,7 +174,7 @@ class ContextTests(unittest.TestCase):
     def test_brain_is_one_line_plus_actionable_housekeeping(self):
         quiet = '## Brain\n12 notes: finding 12\n\nHousekeeping: 3 condensation candidate(s), **1 possibly outdated**, 2 drift.\n\n**Writing** manual'
         text = context.brain_section(quiet)
-        self.assertIn('12 notes. Retrieve only', text)
+        self.assertIn('12 notes; read only', text)
         self.assertNotIn('Housekeeping', text)
         self.assertNotIn('manual\n', text)
         busy = ('## Brain\n900 notes: finding 900\n\n2 note(s) flagged broken: `x`\n\nHousekeeping: 4 note(s) stand on a '
