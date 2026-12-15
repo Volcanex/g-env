@@ -112,7 +112,7 @@ def pulse_section(text):
     lines = alerts[:MAX_PULSE_ALERTS] or ['none flagged']
     if len(alerts) > MAX_PULSE_ALERTS:
         lines.append(f'+{len(alerts) - MAX_PULSE_ALERTS} more priority entries: read them with pulse_page.')
-    lines.append(f'{len(entries)} entries in all (pulse_page when current state matters)')
+    lines.append(f'{len(entries)} entries in all (pulse_page for current state)')
     return heading + '\n' + '\n'.join(lines) + '\n'
 
 
@@ -131,7 +131,7 @@ def brain_section(text):
         return int(found.group(1)) if found else 0
     broken = count(r'(\d+) note\(s\) flagged broken')
     lines = [f"{total.group(1)} notes" + (f', {broken} flagged broken' if broken else '')
-             + '. Retrieve only task-relevant notes; brain_init has the manual.']
+             + '; read only task-relevant ones (brain_init: manual).']
     relevant = re.search(r'^\*\*(On `[^`]+`|For this task)\*\* \((\d+) notes', text, re.M)
     if relevant:
         slugs = [s + (' [BROKEN]' if b else '') for s, b in re.findall(r'^- `([^`]+)`( \[BROKEN\])?', text, re.M)]
@@ -177,7 +177,7 @@ def health_section(text, now=None):
             lines.append(f'{state.title()}: ' + ', '.join(bad[:MAX_HEALTH]) + more + '.')
     if not lines:
         return ''
-    lines[-1] += ' Tell the operator at the start; fix what is in your scope.'
+    lines[-1] += ' Tell the operator; fix what is in scope.'
     return heading + '\n' + '\n'.join(lines) + '\n'
 
 
