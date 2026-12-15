@@ -181,7 +181,7 @@ class ContextTests(unittest.TestCase):
                 'dependency that moved; 80 condensation candidate(s), **24 possibly outdated**, 5 drift.\n\n'
                 '**On `genv`** (7 notes, relevance first):\n- `a`: A\n- `b` [BROKEN]: B\n- `c`: C\n- `d`: D\n- `e`: E\n')
         text = context.brain_section(busy)
-        self.assertIn('900 notes, 2 flagged broken.', text)
+        self.assertIn('900 notes, 2 flagged broken;', text)
         self.assertIn('On `genv`: `a`, `b [BROKEN]`, `c`, `d` (+3 more: /api/orient)', text)
         self.assertIn('4 notes stand on a moved dependency', text)
         self.assertIn('80 condensation candidates, 24 possibly outdated', text)
