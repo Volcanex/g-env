@@ -35,7 +35,7 @@ MODELS_STALE_DAYS = 45
 SESSION_START, SESSION_END = '<!-- SESSION:START -->', '<!-- SESSION:END -->'
 TITLES = {'host': 'Host', 'shared': 'Shared policy', 'conventions': 'Conventions', 'models': 'Roster'}
 MAX_PULSE_ALERTS = 5
-MAX_HEALTH = 6
+MAX_HEALTH = 5
 MAX_BRAIN_NOTES = 4
 CONDENSE_OUTDATED, CONDENSE_BACKLOG = 10, 50  # below both, condensation is not worth a session's attention
 STATUS_STALE_MINUTES = 15  # brain-status runs every 5; three missed runs means the board itself is stuck
@@ -147,7 +147,7 @@ def brain_section(text):
     backlog, outdated = count(r'(\d+) condensation candidate'), count(r'(\d+) possibly outdated')
     if outdated >= CONDENSE_OUTDATED or backlog >= CONDENSE_BACKLOG:
         lines.append(f'Housekeeping: {backlog} condensation candidates, {outdated} possibly outdated; '
-                     'brain-condense when the operator asks or work is light.')
+                     'brain-condense when asked or work is light.')
     return heading + '\n' + '\n'.join(lines) + '\n'
 
 
@@ -171,7 +171,7 @@ def health_section(text, now=None):
     if age > STATUS_STALE_MINUTES:
         lines.append(f'Status board last ran {age:.0f} min ago: brain-status.timer is stuck.')
     for state in ('down', 'warn'):
-        bad = [f"{r['id']} ({r.get('detail', '')[:24]})" for r in rows if r.get('state') == state]
+        bad = [f"{r['id']} ({r.get('detail', '')[:20]})" for r in rows if r.get('state') == state]
         if bad:
             more = f', +{len(bad) - MAX_HEALTH} more (/api/status)' if len(bad) > MAX_HEALTH else ''
             lines.append(f'{state.title()}: ' + ', '.join(bad[:MAX_HEALTH]) + more + '.')
@@ -482,17 +482,17 @@ def now_section(home, pulse_text=None, status_text=None, orientation_text=None):
 
 
 TOPICS = {
-    'staffing': 'routing, agent tiers, waves, compaction, full compute pace',
+    'staffing': 'routing, tiers, waves, full compute pace',
     'roster': 'models, scores, effort ladder',
     'hosts': 'hosts, services, key paths',
     'conventions': 'git, sync, nervous system, compliance',
-    'research': 'research, verification, skills, shell gotchas',
+    'research': 'research, verification, shell gotchas',
     'brain': 'Brain and Pulse use',
 }
 
 
 def pointer_section():
-    return ('## On demand\n`python3 ~/.agents/session-context.py --topic NAME` when the task touches it: '
+    return ('## On demand\n`python3 ~/.agents/session-context.py --topic NAME` when relevant: '
             + '; '.join(f'{name} ({what})' for name, what in TOPICS.items()) + '.\n')
 
 
