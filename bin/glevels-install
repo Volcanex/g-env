@@ -7,7 +7,7 @@
 # --browsers also installs Chromium and WebKit for the page sensors.
 set -euo pipefail
 
-VERSION="v1.0.0"
+VERSION="v1.0.1"
 BROWSERS=0
 for arg in "$@"; do
   case "$arg" in
@@ -16,7 +16,7 @@ for arg in "$@"; do
     *) echo "usage: glevels-install [--browsers] [vX.Y.Z]" >&2; exit 2 ;;
   esac
 done
-SPEC="g-levels[browser] @ git+https://github.com/Volcanex/g-levels@$VERSION"
+SPEC="g-levels[browser,video] @ git+https://github.com/Volcanex/g-levels@$VERSION"
 
 if [[ "$(id -u)" == 0 && "$(uname -s)" == Linux ]]; then
   HOME_DIR=/opt/glevels BIN=/usr/local/bin
