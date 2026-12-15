@@ -96,6 +96,20 @@ class Escalate(unittest.TestCase):
         g.escalate({}, state, NOW + 27 * H, send)
         self.assertEqual([s[0] for s in sent], ["error", "error", "info"])
 
+    def test_many_new_alarms_are_one_page(self):
+        sent = []
+        send = lambda level, source, msg, click=None: sent.append((level, source, msg)) or True
+        g.command_url = lambda: None
+        state = {}
+        alarms = {f"job:{i}": {"level": "warn" if i else "critical", "source": f"h2 {i}", "msg": "stale"} for i in range(4)}
+        g.escalate(alarms, state, NOW, send)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][:2], ("critical", "4 new alarms"))
+        self.assertEqual(len(state["alarms"]), 4)
+        g.escalate({}, state, NOW + H, send)
+        self.assertEqual(sent[-1][1], "4 alarms cleared")
+        self.assertEqual(state["alarms"], {})
+
     def test_failed_send_retries(self):
         calls = []
         g.command_url = lambda: None

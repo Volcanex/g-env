@@ -746,35 +746,59 @@ def command_url():
     return None
 
 
+RANK = ["info", "warn", "error", "critical"]
+
+
 def escalate(alarms, state, now=None, send=page):
-    """Page a new alarm once, remind daily while it stays open, page once when it clears."""
+    """Page a new alarm once, remind daily while it stays open, page once when it clears.
+    More than two of a kind in one run go out as a single page, so an outage is one buzz."""
     now = now or time.time()
     book = state.setdefault("alarms", {})
     click = command_url()
+    new, remind, gone = [], [], []
     for key, a in alarms.items():
         b = book.get(key)
         if not b:
-            if send(a["level"], a["source"], a["msg"], click):
-                book[key] = {"since": now, "paged": now, "level": a["level"], "source": a["source"], "msg": a["msg"]}
+            new.append((key, a, a["msg"]))
         elif now - b["paged"] >= REMIND_AFTER:
-            if send(a["level"], a["source"], f"still open after {dur(now - b['since'])}: {a['msg']}", click):
-                b.update(paged=now, msg=a["msg"])
+            remind.append((key, a, f"still open after {dur(now - b['since'])}: {a['msg']}"))
         else:
             b["msg"] = a["msg"]
     for key in [k for k in book if k not in alarms]:
         b = book[key]
-        if send("info", b["source"], f"recovered after {dur(now - b['since'])}", click):
-            del book[key]
+        gone.append((key, {"level": "info", "source": b["source"]}, f"recovered after {dur(now - b['since'])}"))
+
+    def deliver(items, title, done):
+        if len(items) > 2:
+            level = max((a["level"] for _, a, _ in items), key=lambda x: RANK.index(x) if x in RANK else 2)
+            body = "\n".join(f"{a['source']}: {msg}" for _, a, msg in items)
+            if send(level, f"{len(items)} {title}", body, click):
+                for key, a, _ in items:
+                    done(key, a)
+            return
+        for key, a, msg in items:
+            if send(a["level"], a["source"], msg, click):
+                done(key, a)
+
+    deliver(new, "new alarms", lambda k, a: book.__setitem__(k, {"since": now, "paged": now, "level": a["level"],
+                                                                     "source": a["source"], "msg": a["msg"]}))
+    deliver(remind, "alarms still open", lambda k, a: book[k].update(paged=now, msg=a["msg"]))
+    deliver(gone, "alarms cleared", lambda k, a: book.pop(k))
     return book
 
 
-def check(decl=None, send=page):
+def check(decl=None, send=page, dry_run=False):
     decl = declared(decl)
     data = gather(decl=decl)
     state = load_state()
     now = time.time()
     verdicts = judge(decl, data, state, now)
+    if dry_run:
+        send = lambda level, source, msg, click=None: print(f"would page {level} {source}: {msg}") or True
     book = escalate(open_alarms(verdicts, data["hosts"]), state, now, send)
+    if dry_run:
+        data["declared"], data["alarms"] = verdicts, [dict(key=k, **b) for k, b in sorted(book.items())]
+        return data
     save_state(state)
     data["declared"] = verdicts
     data["alarms"] = [dict(key=k, **b) for k, b in sorted(book.items())]
@@ -1135,7 +1159,8 @@ def main(argv=None):
     ap.add_argument("--collect", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--stat", action="append", default=[], help=argparse.SUPPRESS)
     sub = ap.add_subparsers(dest="cmd")
-    sub.add_parser("check", help="judge declared jobs, page the spine, record")
+    ap_check = sub.add_parser("check", help="judge declared jobs, page the spine, record")
+    ap_check.add_argument("--dry-run", action="store_true", help="print what would page; send, save and record nothing")
     ap_apply = sub.add_parser("apply", help="write this host's generated units")
     ap_apply.add_argument("--dry-run", action="store_true")
     ap_seed = sub.add_parser("seed", help="print jobs[] entries for undeclared timers here")
@@ -1159,7 +1184,7 @@ def main(argv=None):
         return 0
     cmd = args.cmd or "list"
     if cmd == "check":
-        data = check()
+        data = check(dry_run=args.dry_run)
         open_ = data["alarms"]
         print(f"g-cron check: {len(data['declared'])} declared jobs, {len(open_)} open alarm(s)"
               + "".join(f"\n  {a['key']}: {a['msg']}" for a in open_))
