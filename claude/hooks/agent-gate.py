@@ -2,8 +2,10 @@
 """PreToolUse gate on Agent: at COLD or FREEZING, Claude-tier subagents need the operator's OK.
 
 At any temperature, a Sonnet subagent needs an 'Operator waiting:' line: Sonnet is for work the
-operator waits on, background builds go to Sol and UI parts to opus-low-worker.
-opus-medium-suborchestrator (Opus, but its workers are Sol) and Codex agents stay free. Approval is a line in the prompt starting
+operator waits on. Where background work should go instead is decided here from the live price
+(value.prices(), which reads paused.json and the pace cache), so agent descriptions carry no
+provider state. With Codex out the cold gate stands down: there is nowhere to move the work.
+opus-medium-suborchestrator (its workers are g-agent-call jobs) and Codex agents stay free. Approval is a line in the prompt starting
 "Operator approved:" (or the older "Gabriel approved:"). Missing or stale pace data fails open.
 """
 import importlib.util

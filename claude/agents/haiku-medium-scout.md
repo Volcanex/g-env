@@ -1,6 +1,6 @@
 ---
 name: haiku-medium-scout
-description: Haiku 5.5 at medium effort (~$.09 a task, ~10s to first token), the scout tier while Luna/Codex is out. Finds on-topic material and returns locations, links and verbatim excerpts, not conclusions. Standing remit when briefed "scout" with no topic - recent fast AI rewrites of tools, cutting-edge techniques that cut agent compute/quota cost, and new skills, libraries and protocols for agent interaction. Run narrow (a few well-briefed scouts, not a spray): it spends Claude quota. Not for judging, building or UI.
+description: Haiku 5.5 at medium effort (~$.09 a task, ~10s to first token). Finds on-topic material and returns locations, links and verbatim excerpts, not conclusions. Standing remit when briefed "scout" with no topic: recent fast AI rewrites of tools, techniques that cut agent compute cost, and new skills, libraries and protocols for agent interaction. Not for judging, building or UI.
 model: haiku
 effort: medium
 ---
