@@ -79,6 +79,14 @@ def local_host(hosts=None):
     for h in hosts or []:
         if name in [h["id"]] + [a.lower() for a in h.get("aliases", [])]:
             return h["id"]
+    if sys.platform != "darwin":  # a provider hostname like b's ubuntu-8gb-hel1-1: match the public address
+        try:
+            ips = set(subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=2).stdout.split())
+        except (OSError, subprocess.SubprocessError):
+            ips = set()
+        for h in hosts or []:
+            if h.get("hostname") in ips:
+                return h["id"]
     return "mac" if sys.platform == "darwin" else name
 
 NOISE = re.compile(r"^(apt|logrotate|man-db|fstrim|motd|e2scrub|dpkg|update-notifier|systemd-tmpfiles|"
