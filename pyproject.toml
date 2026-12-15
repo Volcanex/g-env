@@ -5,6 +5,9 @@ description = "Environment wiring: dotfiles, shell, tooling"
 dependencies = ["rich"]
 
 [tool.gcore]
+kind = "system"
+instance = "gp-core"
+libs = []
 
 [[tool.gcore.connects]]
 to = "gcore"
