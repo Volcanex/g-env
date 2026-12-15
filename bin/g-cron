@@ -668,7 +668,7 @@ def judge(decl, data, state, now=None):
         except (KeyError, ValueError) as e:
             v.update(state="stale", detail=f"bad declaration: {e}")
             continue
-        last, why = None, ""
+        last, why, failed = None, "", False
         if how == "unit-result":
             unit = j.get("unit") or jid
             r = rows.get((host, "timer", unit))
@@ -679,7 +679,7 @@ def judge(decl, data, state, now=None):
                 if r.get("timer_state") != "active" or not r.get("enabled"):
                     why = "timer switched off"
                 elif r.get("result") not in ("success", "-") or r.get("service_state") == "failed":
-                    why = f"last run {r.get('result')} (exit {r.get('exit')})"
+                    why, failed = f"last run {r.get('result')} (exit {r.get('exit')})", True
         elif how == "pulse-ok":
             r = rows.get((host, "pulse", j.get("pulse") or jid))
             if not r:
@@ -689,7 +689,7 @@ def judge(decl, data, state, now=None):
                 if not r.get("enabled"):
                     why = "pulse job switched off"
                 elif r.get("result") in ("fail", "missing"):
-                    why = f"last run {r['result']}: {(r.get('summary') or '')[:140]}"
+                    why, failed = f"last run {r['result']}: {(r.get('summary') or '')[:140]}", True
         elif how == "file-mtime":
             last = (data.get("stat", {}).get(host) or {}).get(j.get("path"))
             if last is None:
@@ -702,8 +702,8 @@ def judge(decl, data, state, now=None):
         v["last_success"] = last
         if last and now - last <= max_age:
             v.update(state="ok", detail=why)
-        elif not last and not why and now - first[jid] <= max_age:
-            v.update(state="pending", detail="declared, no success seen yet")
+        elif not last and not failed and now - first[jid] <= max_age:
+            v.update(state="pending", detail="declared, no success seen yet" + (f"; {why}" if why else ""))
         else:
             age = f"last success {rel(last, now)}" if last else "no success seen"
             v.update(state="stale", detail=f"{age}, max_age {j['max_age']}" + (f"; {why}" if why else ""))

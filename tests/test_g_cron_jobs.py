@@ -55,6 +55,10 @@ class Judge(unittest.TestCase):
         decl = [job("a")]
         v, _ = self.verdict(decl, data([timer("a", None, "-")]), {"first_seen": {"a": NOW - H}})
         self.assertEqual(v["a"]["state"], "pending")
+        v, _ = self.verdict(decl, data([]), {"first_seen": {"a": NOW - H}})
+        self.assertEqual(v["a"]["state"], "pending")
+        v, _ = self.verdict(decl, data([timer("a", None, "exit-code")]), {"first_seen": {"a": NOW - H}})
+        self.assertEqual(v["a"]["state"], "stale")
         v, _ = self.verdict(decl, data([timer("a", None, "-")]), {"first_seen": {"a": NOW - 30 * H}})
         self.assertEqual(v["a"]["state"], "stale")
 
