@@ -616,8 +616,8 @@ def declared(decl=None):
 def parse_dur(text):
     """'90s', '30m', '30min', '6h', '26h', '2d', '1w', '1h30m' -> seconds."""
     total = 0
-    for n, u in re.findall(r"(\d+(?:\.\d+)?)\s*(w|d|h|min|m|s)", str(text)):
-        total += float(n) * {"s": 1, "m": 60, "min": 60, "h": 3600, "d": 86400, "w": 604800}[u]
+    for n, u in re.findall(r"(\d+(?:\.\d+)?)\s*(w|d|h|min|m|s|)", str(text)):
+        total += float(n) * {"": 1, "s": 1, "m": 60, "min": 60, "h": 3600, "d": 86400, "w": 604800}[u]
     if not total:
         raise ValueError(f"bad duration {text!r}")
     return total
@@ -826,7 +826,7 @@ def render(job):
     if r.get("workdir"):
         svc["WorkingDirectory"] = r["workdir"]
     if r.get("env"):
-        svc["Environment"] = [f"{k}={v}" for k, v in r["env"].items()]
+        svc["Environment"] = [f'"{k}={v}"' if re.search(r"\s", str(v)) else f"{k}={v}" for k, v in r["env"].items()]
     if r.get("env_files"):
         svc["EnvironmentFile"] = r["env_files"]
     svc["ExecStart"] = r["exec"]
@@ -899,6 +899,7 @@ def apply(dry_run=False, unit_dir=Path("/etc/systemd/system")):
                     run(["systemctl", "disable", "--now", f.name])
                 backup.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(f), str(backup / f.name))
+    changed += alert_wiring(host, unit_dir, backup, dry_run)
     if dry_run:
         print(f"{len(mine)} declared jobs with run on {host}; {len(changed)} files to write, {len(removed)} to retire")
         return 0
@@ -913,6 +914,58 @@ def apply(dry_run=False, unit_dir=Path("/etc/systemd/system")):
             print(f"could not enable {unit}.timer", file=sys.stderr)
     print(f"{host}: {len(mine)} generated jobs, {len(changed)} files written, {len(removed)} retired, {bad} failed to enable")
     return 1 if bad else 0
+
+
+ALERT_DROPIN = """[Unit]
+# Pages the spine if this long-running unit fails (genv's g-alert@, installed by g-cron apply).
+# Timer jobs carry no such drop-in: g-cron check pages for them from the manifest's jobs[].
+OnFailure=g-alert@%n.service
+"""
+
+
+def alert_wiring(host, unit_dir, backup, dry_run):
+    """One OnFailure pager everywhere: install genv's g-alert@ template, drop the old clear/curl
+    variants, strip alert drop-ins from declared jobs (the watcher judges them) and normalise
+    the rest (long-running services) to OnFailure only."""
+    changed = []
+
+    def move(f):
+        changed.append(f.name)
+        print(f"{'would retire' if dry_run else 'retire'} {f}")
+        if not dry_run:
+            backup.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(f), str(backup / f"{f.parent.name}--{f.name}" if f.parent != unit_dir else backup / f.name))
+
+    src = (HERE.parent.parent / "systemd/g-alert@.service").read_text()
+    tpl = unit_dir / "g-alert@.service"
+    if not tpl.exists() or tpl.read_text() != src:
+        changed.append(tpl.name)
+        print(f"{'would write' if dry_run else 'write'} {tpl}")
+        if not dry_run:
+            if tpl.exists():
+                backup.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(tpl, backup / tpl.name)
+            tpl.write_text(src)
+    for old in (unit_dir / "g-alert-clear@.service", Path("/usr/local/bin/g-alert")):
+        if old.exists() and unit_dir == Path("/etc/systemd/system"):
+            move(old)
+    jobs = {j.get("unit") or j["id"] for j in declared() if j.get("host") == host and j.get("success", "unit-result") == "unit-result"}
+    for conf in sorted(unit_dir.glob("*.service.d/*.conf")):
+        try:
+            text = conf.read_text()
+        except OSError:
+            continue
+        if "g-alert" not in text:
+            continue
+        unit = conf.parent.name[:-len(".service.d")]
+        if unit in jobs:
+            move(conf)
+        elif text != ALERT_DROPIN:
+            changed.append(conf.name)
+            print(f"{'would normalise' if dry_run else 'normalise'} {conf}")
+            if not dry_run:
+                conf.write_text(ALERT_DROPIN)
+    return changed
 
 
 def _systemd_cat(unit):
@@ -946,13 +999,14 @@ def seed(only_host=None):
     have = {(j.get("host"), j.get("unit") or j["id"]) for j in declared()}
     out = []
     for r in collect_timers(False):
-        if r.get("noise") or (host, r["name"]) in have:
+        if NOISE.match(r["name"]) or (host, r["name"]) in have:
             continue
         svc, tim = _systemd_cat(f"{r['name']}.service"), _systemd_cat(f"{r['name']}.timer")
         S, T, U = svc.get("Service", {}), tim.get("Timer", {}), svc.get("Unit", {})
         one = lambda d, k: d.pop(k, [None])[-1]
         user = one(S, "User") or "root"
-        run_ = {"exec": one(S, "ExecStart")}
+        ex = S.pop("ExecStart", [])
+        run_ = {"exec": ex if len(ex) > 1 else (ex[0] if ex else None)}
         if S.get("Type") == ["oneshot"]:
             S.pop("Type")
         wd = one(S, "WorkingDirectory")
@@ -995,9 +1049,9 @@ def seed(only_host=None):
             gap = nxt if r.get("last") and nxt > 0 else 86400
         if T:
             run_["timer"] = {k: v if len(v) > 1 else v[0] for k, v in T.items()}
-        max_age = max(gap * 2 + 3600, 1800) if gap < 86400 else gap + 2 * 3600
+        max_age = gap * 3 + 1800 if gap < 86400 else gap + 2 * 3600
         max_age = f"{-(-max_age // 3600):.0f}h" if max_age >= 3600 else f"{-(-max_age // 60):.0f}m"
-        argv = run_["exec"] or ""
+        argv = " ".join(_as_list(run_["exec"] or ""))
         repo = re.search(r"/home/gabriel/([\w.-]+)/", (wd or "") + " " + argv)
         out.append({"id": r["name"], "host": host, "owner_repo": repo.group(1) if repo else None,
                     "description": r.get("description") or r["name"], "schedule": schedule,

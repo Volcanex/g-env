@@ -1,0 +1,12 @@
+# g-alert@: the one OnFailure pager, shipped from genv and installed by `g-cron apply`.
+# For long-running services only (a drop-in `OnFailure=g-alert@%n.service`). Timer jobs
+# need none: declare them in the manifest's jobs[] and g-cron check pages for them.
+[Unit]
+Description=Page the alert spine that %i failed
+
+[Service]
+Type=oneshot
+User=gabriel
+SupplementaryGroups=systemd-journal
+Environment=BRAIN_ROOT=/home/gabriel/brain
+ExecStart=/home/gabriel/genv/bin/g-alert %i

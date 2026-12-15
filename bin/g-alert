@@ -1,0 +1,11 @@
+#!/bin/sh
+# g-alert <unit>: page the alert spine that a long-running unit failed, with its journal tail.
+# Run by g-alert@.service (OnFailure). Goes through g_spine.unit_alert, the spine's own
+# send path with its dedup, so nothing here talks to ntfy. Timer jobs never come here:
+# g-cron check pages for them from the manifest's jobs[].
+spine="${G_SPINE:-/home/gabriel/brain-tools}"
+if [ ! -x "$spine/.venv/bin/python" ]; then
+  echo "g-alert: no alert spine at $spine on $(hostname); $1 failed and was not paged" >&2
+  exit 1
+fi
+cd "$spine" && exec "$spine/.venv/bin/python" -m g_spine.unit_alert "$1"
