@@ -14,6 +14,9 @@ Commit to main and push after every working change, without asking; resolve reba
 conflicts yourself and fix forward. Never force-push or rewrite pushed history. Internal
 services: speed over safety, no check-ins. Hard stops: client sites, deleting production
 data, secrets.
+Delete with absolute literal paths (`rm -f /abs/dir/file`) or `find /abs/dir -mindepth 1
+-delete`; never `cd … && rm` on a glob: it trips a permission prompt even in bypass mode
+and stalls the agent until the cache goes cold.
 Before library/API/framework work, check installed versions and current docs. Claim
 success only on fresh evidence along the user's actual path. Review worker diffs
 yourself.
