@@ -42,6 +42,10 @@ REPOS=(
   "$("$bin/g-instance" 2>/dev/null)" "$framework" "$parent/g-core"
   "$parent/g-env-linux" "$parent/genv-linux" "$parent/g-env-mac" "$parent/genv-mac"
 )
+# Skill repos bootstrap-base.sh clones on every host (skill-repos beside genv).
+while read -r name _; do
+  [[ -n "$name" && "$name" != \#* ]] && REPOS+=("$parent/$name")
+done < <(cat "$framework/skill-repos" 2>/dev/null)
 
 verbose=0
 throttle=0

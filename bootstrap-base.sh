@@ -44,6 +44,20 @@ if [[ -z "$INSTANCE" && -n "${G_INSTANCE_REMOTE:-}" ]]; then
   fi
 fi
 
+# Skill repos every host needs (skill-repos), cloned beside genv when missing,
+# so install-context.py below finds their skills. Without this they existed only
+# on h and the gates that cite anti-ai-voice, g-spacing and g-navigation found
+# nothing anywhere else.
+if [[ -f "$REPO/skill-repos" ]]; then
+  SIBLINGS="$(cd -P "$REPO/.." && pwd)"
+  while read -r name _; do
+    [[ -n "$name" && "$name" != \#* ]] || continue
+    [[ -d "$SIBLINGS/$name" ]] && continue
+    git clone -q "https://github.com/Volcanex/$name.git" "$SIBLINGS/$name" &&
+      echo "cloned skill repo $name" || echo "skill repo $name: clone failed"
+  done < "$REPO/skill-repos"
+fi
+
 # One canonical host context and skill library, independent of either client.
 # Preserve legacy host facts and unmanaged skills before installing adapters.
 python3 "$REPO/scripts/install-context.py" --repo "$REPO" ${INSTANCE:+--instance "$INSTANCE"}

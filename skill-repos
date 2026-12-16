@@ -1,0 +1,7 @@
+# Repos that ship skills at <repo>/skills/<name>/SKILL.md and belong on every host.
+# bootstrap-base.sh clones any missing one beside genv (then install-context.py
+# links its skills); gsync keeps them level. One GitHub repo name per line.
+# Host-specific skill repos (f-core, g-wages, g-jobs, salvage) stay off this list.
+g-anti-ai
+g-design
+g-browser
