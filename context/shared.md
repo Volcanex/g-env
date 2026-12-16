@@ -27,6 +27,9 @@ Staff by job shape from the normal picks under Now; they already rank out paused
 exhausted providers. State the staffing plan first. Trade at most ~5% quality for
 savings, and if a task needs all-Opus, use it. Repeated corrections mean the models are
 not smart enough: escalate to a stronger model.
+Never staff `general-purpose` (it inherits Opus): gather, shell loops, screenshot runs
+and bulk go to haiku agents; Opus for visual, judgment and builds. Resume a dropped agent
+with SendMessage or `claude --continue`; never restart a job from scratch.
 <!-- SESSION:END -->
 
 ## Brain
