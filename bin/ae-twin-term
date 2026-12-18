@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Double terminal: the second terminal for workspace N, on its twin Nx (the
+# iPad / second screen), while ae-switch keeps the first one on N (the Mac).
+#
+# A Ghostty window shows one tab at a time, so the twin terminals can't be
+# tabs of the main group — both would have to be visible at once. They live in
+# a second Ghostty window (group id in ~/.ae-ghostty-group-2), one tab per
+# workspace, each tab's hidden window homed on Nx. ~/.ae-tab2-N holds
+# "<ghostty-tab-id> <aerospace-window-id>", same shape as ~/.ae-tab-N. The name
+# deliberately does not match the .ae-tab-* glob ae-switch reads as "every
+# main tab".
+#
+# The new shell is born with Nx focused, so zshrc strips the x, sees workspace
+# N and claims the next free tmux session (ws2-beta beside the Mac's ws2-alpha).
+#
+# Called by ae-switch with the workspace number and the main terminal's window
+# id. Leaves both screens showing workspace N and focus on the main terminal.
+ws="$1"
+main_win="$2"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+
+tabfile="$HOME/.ae-tab2-$ws"
+groupfile="$HOME/.ae-ghostty-group-2"
+twin="${ws}x"
+
+ghostty_wins() {
+  aerospace list-windows --all --format '%{window-id} %{app-name}' 2>/dev/null \
+    | awk '$2=="Ghostty" {print $1}'
+}
+
+read -r saved_tab saved_win < <(cat "$tabfile" 2>/dev/null; echo)
+win_id=""
+if [[ -n "$saved_win" ]] && ghostty_wins | grep -qx "$saved_win"; then
+  win_id="$saved_win"
+else
+  group=$(cat "$groupfile" 2>/dev/null)
+  # Is the twin group still there, and does it still hold this tab?
+  result=$(osascript - "$group" "$saved_tab" <<'EOF' 2>/dev/null
+on run argv
+  set gid to item 1 of argv
+  set savedId to item 2 of argv
+  tell application "Ghostty"
+    if gid is "" then return "no-window"
+    try
+      set w to first window whose id is gid
+    on error
+      return "no-window"
+    end try
+    try
+      select tab (first tab of w whose id is savedId)
+      return "selected"
+    on error
+      return "missing"
+    end try
+  end tell
+end run
+EOF
+)
+  # New windows land on the focused workspace, and the shell reads it to pick
+  # its session, so be on the twin before creating anything.
+  aerospace workspace "$twin" >/dev/null 2>&1
+  before=$(ghostty_wins)
+  if [[ "$result" == "selected" ]]; then
+    sleep 0.4
+    claimed=$(cat "$HOME"/.ae-tab-* "$HOME"/.ae-tab2-* 2>/dev/null | awk '{print $2}')
+    for id in $(ghostty_wins); do
+      grep -qx "$id" <<<"$claimed" || { win_id="$id"; break; }
+    done
+    [[ -n "$win_id" ]] && echo "$saved_tab $win_id" > "$tabfile"
+  else
+    if [[ "$result" == "no-window" ]]; then
+      read -r group tab_id < <(osascript -e 'tell application "Ghostty"
+        set w to new window
+        return (id of w) & " " & (id of (first tab of w whose selected is true))
+      end tell' 2>/dev/null; echo)
+      [[ -n "$group" ]] && echo "$group" > "$groupfile"
+    else
+      tab_id=$(osascript - "$group" <<'EOF' 2>/dev/null
+on run argv
+  tell application "Ghostty"
+    set w to first window whose id is (item 1 of argv)
+    return id of (new tab in w)
+  end tell
+end run
+EOF
+)
+    fi
+    [[ "$tab_id" == tab-* ]] || exit 0
+    for _ in {1..15}; do
+      sleep 0.2
+      win_id=$(comm -13 <(sort <<<"$before") <(ghostty_wins | sort) | head -1)
+      [[ -n "$win_id" ]] && break
+    done
+    [[ -n "$win_id" ]] && echo "$tab_id $win_id" > "$tabfile"
+  fi
+fi
+[[ -n "$win_id" ]] || exit 0
+
+# Home it on the twin, tiled, then show it there and hand focus back to the
+# Mac terminal. Focusing a tab's window is what selects the tab, and on two
+# monitors it only changes the screen that window is on.
+aerospace move-node-to-workspace --window-id "$win_id" "$twin" >/dev/null 2>&1
+aerospace layout tiling --window-id "$win_id" >/dev/null 2>&1
+if [[ -n "$main_win" ]]; then
+  aerospace eval "focus --window-id $win_id; focus --window-id $main_win" >/dev/null 2>&1 \
+    || { aerospace focus --window-id "$win_id"; aerospace focus --window-id "$main_win"; } 2>/dev/null
+else
+  aerospace focus --window-id "$win_id" 2>/dev/null
+fi

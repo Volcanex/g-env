@@ -349,6 +349,12 @@ flip_twin() {
 term_home=$(cat "$HOME/.genv-term-home" 2>/dev/null)
 term_ws="$ws"
 (( multi )) && [[ "$term_home" != "main" ]] && term_ws="${ws}x"
+# Double terminal (~/.genv-double-term = on, `genv term double`): with a second
+# screen, the main terminal stays on N and ae-twin-term puts a second one on
+# Nx: two terminals per workspace, one per screen.
+double=0
+(( multi )) && [[ "$(cat "$HOME/.genv-double-term" 2>/dev/null)" == "on" ]] && double=1
+(( double )) && term_ws="$ws"
 
 # The half of the pair that a given window's focus does NOT land on. Focusing a
 # window is itself a workspace switch, so focusing the terminal raises whichever
@@ -541,7 +547,7 @@ elif [[ "$result" == "selected" ]]; then
   # Tab survived, id moved. Re-resolve: the revealed window is the Ghostty
   # window no other tabfile claims.
   sleep 0.4
-  claimed=$(cat "$HOME"/.ae-tab-* 2>/dev/null | awk '{print $2}')
+  claimed=$(cat "$HOME"/.ae-tab-* "$HOME"/.ae-tab2-* 2>/dev/null | awk '{print $2}')
   win_id=""
   for id in $(win_map | awk '{print $1}'); do
     grep -qx "$id" <<<"$claimed" || { win_id="$id"; break; }
@@ -653,6 +659,8 @@ claimed_map=$(for f in "$HOME"/.ae-tab-*; do
   [[ -e "$f" ]] || continue
   echo "$(awk '{print $2}' "$f") ${f##*.ae-tab-}"
 done)
+# Double-terminal windows are ae-twin-term's to place; never sweep them as strays.
+twin_ids=$(cat "$HOME"/.ae-tab2-* 2>/dev/null | awk '{print $2}')
 while read -r id id_ws id_layout; do
   home=$(awk -v w="$id" '$1==w {print $2}' <<<"$claimed_map")
   if [[ "$id" == "$win_id" ]]; then
@@ -668,6 +676,8 @@ while read -r id id_ws id_layout; do
     # (or is no longer wanted), and the next switch pulls each tab back to N.
     [[ "$term_ws" != "$ws" ]] && home="${home}x"
     [[ "$id_ws" != "$home" ]] && aerospace move-node-to-workspace --window-id "$id" "$home" 2>/dev/null
+  elif grep -qx "$id" <<<"$twin_ids"; then
+    :
   else
     [[ "$id_ws" != "1" ]] && aerospace move-node-to-workspace --window-id "$id" 1 2>/dev/null
   fi
@@ -770,6 +780,12 @@ if [[ -n "$restored" ]]; then
   settle "$restored_ws" "$focus_saved"
 elif [[ -n "$created" ]]; then
   settle "$term_ws" "$win_id"
+fi
+
+# Double terminal: bring up this workspace's second terminal on Nx, then give
+# focus back to whatever this switch landed on.
+if (( double )); then
+  "$HOME/.local/bin/ae-twin-term" "$ws" "$([[ -n "$restored" ]] && echo "$focus_saved" || echo "$win_id")"
 fi
 
 # Give the Chrome Apple event a bounded moment to land before the EXIT trap

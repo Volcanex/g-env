@@ -636,6 +636,20 @@ def term(rest):
     if not rest:
         console.print(f"[text]{term_home()}[/text]")
         return 0
+    if rest[0] == "double":
+        f = Path.home() / ".genv-double-term"
+        cur = f.read_text().strip() if f.exists() else "off"
+        arg = rest[1] if len(rest) > 1 else None
+        if arg is None:
+            console.print(f"[text]{cur}[/text]")
+            return 0
+        value = ("off" if cur == "on" else "on") if arg == "toggle" else arg
+        if value not in ("on", "off"):
+            console.print("[faint]usage: genv term double \\[on|off|toggle][/faint]")
+            return 1
+        f.write_text(value + "\n")
+        console.print(f"[faint]double terminal →[/faint] [hot]{value}[/hot]")
+        return 0
     if rest[0] == "toggle":
         value = toggle_term_home()
     elif rest[0] in TERM_HOMES:

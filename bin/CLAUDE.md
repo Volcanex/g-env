@@ -624,3 +624,14 @@ and a reopened window is born where you are. The terminal sits at the right of t
 tiles (`ae-switch`, `ae-pin-term`), the side the iPad is on. Floating them on top
 (tried 2026-11-07) covered the tiles. `aerospace list-windows` order is not tile
 order, so read positions from the windows' frames when checking it.
+
+**Double terminal.** `~/.genv-double-term` (`on` | `off`, absent = off; `genv
+term double`, genv-bar "double terminal on/off"). With a second screen it pins
+the main terminal on `N` and `ae-twin-term` keeps a second one on the twin `Nx`.
+A tab group shows one tab at a time, so the twins can't be tabs of the main
+group: they are a second Ghostty window (`~/.ae-ghostty-group-2`), one tab per
+workspace, tracked in `~/.ae-tab2-N`. That name avoids the `.ae-tab-*` glob on
+purpose. `ae-switch` counts those windows as claimed and never sweeps them as
+strays. Each tab is created with `Nx` focused, so zshrc reads `N` and takes the
+next free tmux session (`ws2-beta` beside `ws2-alpha`). Not yet exercised with a
+real second screen.

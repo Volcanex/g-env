@@ -188,6 +188,13 @@ final class Bar: NSObject, NSMenuDelegate {
                 + "applies on the next ⌘N"
             : "Needs a second display"
 
+        let doubleOn = (try? String(contentsOfFile: NSHomeDirectory() + "/.genv-double-term", encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines) == "on"
+        let dbl = add(menu, "double terminal \(doubleOn ? "off" : "on")",
+                      action: #selector(toggleDouble), enabled: true)
+        dbl.toolTip = "Double terminal is \(doubleOn ? "on" : "off") now. On: a terminal on the Mac "
+            + "and a second one on the iPad for every workspace. Applies on the next ⌘N"
+
         let sideNow = state.ipadSide
         let side = add(menu, "ipad on the \(sideNow == "left" ? "right" : "left")",
                        action: #selector(toggleSide), enabled: docked)
@@ -275,6 +282,11 @@ final class Bar: NSObject, NSMenuDelegate {
             genvRun(["ipad", "toggle", name])
             DispatchQueue.main.async { self.refreshTitle() }
         }
+    }
+
+    @objc func toggleDouble() {
+        genvRun(["term", "double", "toggle"])
+        refreshTitle()
     }
 
     @objc func toggleTerm() {

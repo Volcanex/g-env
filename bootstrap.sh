@@ -43,6 +43,7 @@ link "$REPO/ghostty/config.ghostty" "$HOME/Library/Application Support/com.mitch
 # Aerospace (tiling WM).
 link "$REPO/aerospace/aerospace.toml" "$HOME/.aerospace.toml"
 link "$REPO/bin/ae-switch"            "$HOME/.local/bin/ae-switch"
+link "$REPO/bin/ae-twin-term"         "$HOME/.local/bin/ae-twin-term"
 link "$REPO/bin/ae-recover"           "$HOME/.local/bin/ae-recover"
 link "$REPO/bin/ae-chrome"            "$HOME/.local/bin/ae-chrome"
 # Both of these are named directly by aerospace.toml: an unlinked one fails
