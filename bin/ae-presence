@@ -15,7 +15,7 @@ BROWSERS = {"Google Chrome", "Safari", "Arc", "Firefox", "Brave Browser",
             "Microsoft Edge", "Chromium", "Orion", "Zen", "Vivaldi", "Dia"}
 SSH_CONFIG = str(Path.home() / ".ssh/ae-presence/config")
 # mktemp and rename share a filesystem; readers only ever see complete JSON.
-# h's checkouts sit beside its framework, which ~/.agents/session-context.py links into.
+# h2's checkouts sit beside its framework, which ~/.agents/session-context.py links into.
 PUBLISH = """set -eu
 cd "$(dirname "$(readlink -f ~/.agents/session-context.py)")/../../g-site/data"
 tmp=$(mktemp .presence.XXXXXXXX)
@@ -57,7 +57,7 @@ def idle_seconds():
 def publish(workspace, browser, idle, observed_at):
     subprocess.run(
         ["/usr/bin/ssh", "-F", SSH_CONFIG, "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
-         "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=1", "h", PUBLISH],
+         "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=1", "h2", PUBLISH],
         input=json.dumps({"workspace": workspace, "browser": browser, "idle": idle,
                           "observed_at": observed_at}) + "\n",
         text=True, stdout=subprocess.DEVNULL, check=True, timeout=10,

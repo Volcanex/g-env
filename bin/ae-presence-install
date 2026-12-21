@@ -6,9 +6,9 @@ ssh_dir="$HOME/.ssh/ae-presence"
 mkdir -p "$ssh_dir" "$HOME/.local/bin" "$HOME/Library/LaunchAgents"
 chmod 700 "$ssh_dir"
 umask 077
-# Resolve h rather than duplicating host facts; preserve ControlPath so this
+# Resolve h2 rather than duplicating host facts; preserve ControlPath so this
 # shares the interactive connection. Private keys stay untracked under ~/.ssh.
-/usr/bin/ssh -G h > "$ssh_dir/config.new"
+/usr/bin/ssh -G h2 > "$ssh_dir/config.new"
 python3 - "$ssh_dir" <<'PY'
 import os
 import pathlib
