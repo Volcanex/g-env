@@ -186,19 +186,6 @@ alt-shift-r = 'exec-and-forget /Users/gabriel/.local/bin/ae-fade >/dev/null 2>>/
 # check-further-callbacks = true
 # run = 'layout floating'
 
-# ── Workspace 0: freeform / floating (normal Mac behaviour) ──────────────────
-[[on-window-detected]]
-if.workspace = '0'
-run = 'layout floating'
-
-# The twin of 0 wants the same freeform layout, but still has to fall through to
-# the secondary-screen rule at the bottom, or a window opened on 0 while the
-# iPad is attached would float there and stay there.
-[[on-window-detected]]
-if.workspace = '0x'
-check-further-callbacks = true
-run = 'layout floating'
-
 # ── Fallback: float utility / comms windows so they surface on top of tiles ──
 # AeroSpace already sends unmatched new windows to the active workspace; the
 # remaining "lost window" case is a small utility app getting buried inside the

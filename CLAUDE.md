@@ -84,6 +84,8 @@ call before adding their platform-specific configs.
 - `LICENSE` (GNU AGPL v3.0 only) and `THIRD_PARTY_NOTICES` for the
   vendored code that keeps its own license.
 
+Workspace 0 is `i`: a local terminal whose tmux session runs `gai` (~/dev/g-openinference, private GPU inference on Runpod). A manifest workspace with `start_command` runs it in its session, then drops to zsh. Nothing floats on 0 any more.
+
 ## Instance contract
 
 The instance is the operator's private repo (gp-core). The resolver finds it in

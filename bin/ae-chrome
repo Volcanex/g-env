@@ -32,7 +32,7 @@ ws=$("$A" list-workspaces --focused 2>/dev/null)
 # terminal, which lives on the twin Nx when a second monitor is attached. Chrome
 # belongs on the plain N, and the manifest only knows numeric workspaces.
 ws="${ws%x}"
-# Anything else would be interpolated into the python below, and ws0 is floating.
+# Anything else would be interpolated into the python below.
 [[ "$ws" =~ '^[0-9]+$' ]] || exit 0
 manifest=$("${0:A:h}/g-instance" manifest 2>/dev/null)
 
@@ -127,11 +127,7 @@ APPLESCRIPT
 # Chrome to workspaces that have an ~/.ae-ctab-<N> file, so a workspace you have
 # never asked for Chrome on never sees a window arrive. Written whether or not
 # harmony is on, so toggling it on works immediately rather than after a lap.
-# ws0 is excluded: it is floating, and ae-switch exits at its workspace-0 branch
-# before any harmony hook runs. Enrolling it would put a workspace in the
-# summoned set that can never be travelled to, a line in `genv chrome` that
-# means nothing.
-[[ "$ws" != "0" && ! -f "$HOME/.ae-ctab-$ws" ]] && printf '1 \n' > "$HOME/.ae-ctab-$ws"
+[[ ! -f "$HOME/.ae-ctab-$ws" ]] && printf '1 \n' > "$HOME/.ae-ctab-$ws"
 
 # Already one of ours, already here (or on this workspace's twin): just focus it.
 here=$(printf '%s\n' "$rows" |

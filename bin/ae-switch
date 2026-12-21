@@ -8,7 +8,7 @@
 # tab is gone (closed) a new one is created and re-recorded; stale AeroSpace
 # ids (after AeroSpace/Ghostty restarts) are re-resolved. Stray unclaimed
 # Ghostty windows get sent to workspace 1 (known-good home, see ae-startup).
-# Workspace 0 is freeform: no terminal tab, pure switch.
+# Workspace 0 is i: a terminal running gai (g-openinference).
 # Assumes one real Ghostty window: Ghostty's AppleScript bridge goes stale with
 # multiple windows, so "window 1" is only trustworthy by construction.
 ws="$1"
@@ -49,11 +49,9 @@ trap 'rm -f /tmp/ae-switch.lock; fade release' EXIT
 # flip and a window teleport would both be visible and unwanted; 0.45s mirrors
 # ae-fade.swift's burstWindow. It also removes the two-switches race that would
 # otherwise write one workspace's tab memory onto another's.
-#
-# ws0 is excluded entirely: it is floating and exits at the workspace-0 branch
-# below before any of this would run.
+
 harmony=""
-if [[ -f "$HOME/.genv-chrome-harmony" && "$ws" != "0" && ! -f /tmp/ae-chrome-denied ]]; then
+if [[ -f "$HOME/.genv-chrome-harmony" && ! -f /tmp/ae-chrome-denied ]]; then
   _last=$(stat -f %Fm "$HOME/.ae-current" 2>/dev/null || echo 0)
   # The workspace we are leaving, for tab memory. The authoritative answer
   # (old_ws, from the focused-window query) does not arrive for another 150ms,
@@ -421,26 +419,6 @@ carry_travellers() {
   done <<<"$apps"
 }
 
-# Workspace 0: freeform, no terminal tab.
-if [[ "$ws" == "0" ]]; then
-  flip_twin
-  aerospace workspace 0 >/dev/null 2>&1
-  # Only restore focus to a window still ON workspace 0. Focusing one that has
-  # since moved drags us to wherever it went. A stale id here (typically a
-  # Ghostty tab window, which ae-startup sweeps onto workspace 1) made cmd+0
-  # land on 0 and immediately bounce to 1. Same guard the main path uses below.
-  fs=$(cat ~/.ae-focus-0 2>/dev/null)
-  if [[ -n "$fs" ]] && awk -v f="$fs" '$1==f && ($2=="0" || $2=="0x") {ok=1} END{exit !ok}' <<<"$ALL_WINS"; then
-    aerospace focus --window-id "$fs" 2>/dev/null
-  else
-    rm -f ~/.ae-focus-0
-  fi
-  # Re-assert: the workspace/focus calls above can knock monitor 2 off the
-  # twin flip_twin just set. See the same fix further down for the numbered-
-  # workspace path.
-  flip_twin
-  exit 0
-fi
 
 tabfile="$HOME/.ae-tab-$ws"
 read -r saved_tab saved_win < <(cat "$tabfile" 2>/dev/null; echo)

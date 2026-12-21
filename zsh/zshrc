@@ -191,6 +191,15 @@ try:
 except: print('')
 " 2>/dev/null)
   [[ -n "$_start_path" ]] && cd "$_start_path"
+  # A workspace with start_command runs it in its tmux session, then drops to a shell.
+  _start_cmd=$(python3.12 -c "
+import json
+try:
+  d=json.load(open('$_g_instance/manifest.json'))
+  w=next(w for w in d['workspaces'] if str(w['number'])=='$_ae_ws')
+  print(w.get('start_command',''))
+except: print('')
+" 2>/dev/null)
 
   # Ghostty tabs on local workspaces run inside persistent local tmux, so
   # local processes survive terminal crashes (recover: ae-recover / sessions).
@@ -212,7 +221,9 @@ except: print('')
     [[ -n "$_start_path" ]] && _cwd_args=(-c "$_start_path")
     printf '\e]111\a'
     echo "── local session ${_ae_ws_session} ──"
-    tmux new-session -As "$_ae_ws_session" "${_cwd_args[@]}"
+    _cmd_args=()
+    [[ -n "$_start_cmd" ]] && _cmd_args=("$_start_cmd; exec zsh")
+    tmux new-session -As "$_ae_ws_session" "${_cwd_args[@]}" "${_cmd_args[@]}"
     echo "── detached from ${_ae_ws_session} ──"
     if ! tmux has-session -t "$_ae_ws_session" 2>/dev/null; then
       echo "── session ended — closing ──"
