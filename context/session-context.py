@@ -437,7 +437,9 @@ def host_section(home, cwd, source):
                     + (f", {_status(me).upper()}" if _status(me) else '') + f"), user {me.get('user', '?')}")
         else:
             line = 'This host: not in manifest.json (set G_HOST)'
-        others = [h['id'] + (f" ({_status(h)})" if _status(h) else '') for h in hosts if h is not me]
+        notes = {h['id']: ', '.join(x for x in (_status(h), 'files only, runs nothing' if h.get('role') == 'storage' else '') if x)
+                 for h in hosts}
+        others = [h['id'] + (f" ({notes[h['id']]})" if notes[h['id']] else '') for h in hosts if h is not me]
         line += f"; cwd {cwd}. Other hosts: {', '.join(others)}."
     except Exception as error:
         line = f'Host identity unavailable ({type(error).__name__}); cwd {cwd}.'
